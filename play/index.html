@@ -6,6 +6,7 @@
 <title>Shoppers Town</title>
 <meta name="claude:search" content="Shoppers Town is an idle store tycoon game for phones with a friends list: add friends by code, see their level and visit their store. Fully customize your store with colors, floor patterns, a name sign and draggable decorations. Shoppers walk in, grab items and pay at the register while you restock shelves, upgrade 15 products, expand into a Deluxe wing, decorate the store, fill special orders and tap sneaky, sprinting, disguised and boss thieves. Cartoon store with music, daily streaks, badges, a rare shopper collection and franchise star perks.">
 <meta name="theme-color" content="#e63946">
+<script>try{var _t=localStorage.getItem("shoppersTown.theme");if(_t==="dark"||_t==="light")document.documentElement.dataset.theme=_t}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="48x48" href="../assets/favicon-48.png">
 <link rel="icon" type="image/svg+xml" href="../assets/icon.svg">
@@ -181,12 +182,22 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 .box button{background:var(--yel);box-shadow:0 3px 0 #d9a633;border-radius:999px}
 .box button:active{transform:translateY(2px);box-shadow:none}
 #upd{border:0;animation:none}
+.mdl{position:fixed;inset:0;background:rgba(20,8,14,.62);display:none;align-items:center;justify-content:center;padding:20px;z-index:9}
+.mdl.on{display:flex}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 14px;text-align:left}
+.srow>b{font:600 16px Fredoka,sans-serif}
+.seg{display:flex;background:var(--row);border-radius:999px;padding:3px}
+.box .seg button{min-height:36px;width:auto;padding:0 14px;border-radius:999px;background:none;box-shadow:none;color:var(--mute);font:600 14px Fredoka,sans-serif}
+.box .seg button[aria-pressed=true]{background:var(--red);color:#fff}
+.box .seg button:active{transform:none}
+#mus,#snd{display:none}
 </style>
 </head>
 <body>
 <header id="hud">
   <div id="hl"><div id="who"><div id="name">Shoppers Town</div></div><div id="cw"><div id="coin" aria-hidden="true">$</div><div id="cash">$0</div></div><div id="lr"><span id="lv">Lv 1</span><div id="lvb"><i id="lvf"></i></div><div id="rate">+$0/s</div></div></div>
   <div id="rep"><div id="stars">★★★☆☆</div><span id="repn">Reputation 3.0</span></div>
+  <button id="set" class="hb" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg></button>
   <button id="fs" class="hb" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
   <button id="mus" class="hb" aria-label="Music on"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 17.5a3 3 0 1 1-2-2.83V5l12-2v11.5a3 3 0 1 1-2-2.83V6.4L9 7.7z"/></svg></button>
   <button id="snd" class="hb" aria-label="Sound on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path id="sw" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
@@ -218,6 +229,11 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
     <div id="list"></div>
   </section>
 </main>
+<div id="setm" class="mdl"><div class="box"><h2>Settings</h2>
+  <div class="srow"><b>Theme</b><div class="seg" id="thm"><button data-th="auto">Auto</button><button data-th="light">Light</button><button data-th="dark">Dark</button></div></div>
+  <div class="srow"><b>Music</b><div class="seg" id="smu"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
+  <div class="srow"><b>Sound effects</b><div class="seg" id="ssn"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
+  <button id="setx">Done</button></div></div>
 <div id="modal"><div class="box"><canvas id="mic" width="240" height="180"></canvas><h2 id="mh"></h2><p id="mp"></p><div id="mx"></div><button id="mb">OK</button></div></div>
 <script>
 {
@@ -1162,6 +1178,18 @@ $('snd').onclick=()=>{S.mute=!S.mute;uiSnd();save()};
 $('mus').onclick=()=>{S.music=!S.music;uiSnd();save()};
 $('pl').onclick=()=>{camT=0};$('pr').onclick=()=>{camT=maxCam()};
 $('od').onclick=deliver;
+
+/* ---------- settings ---------- */
+function themePref(){try{return localStorage.getItem('shoppersTown.theme')||'auto'}catch(e){return'auto'}}
+function applyTheme(t){try{localStorage.setItem('shoppersTown.theme',t)}catch(e){}const r=document.documentElement;if(t==='auto')delete r.dataset.theme;else r.dataset.theme=t;const dk=t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches);const m=document.querySelector('meta[name=theme-color]');if(m)m.content=dk?'#b52a36':'#e63946'}
+function uiSet(){const t=themePref();document.querySelectorAll('#thm button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.th===t));document.querySelectorAll('#smu button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.v==='1')===!!S.music));document.querySelectorAll('#ssn button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.v==='1')===!S.mute))}
+$('set').onclick=()=>{uiSet();$('setm').classList.add('on')};
+$('setx').onclick=()=>$('setm').classList.remove('on');
+$('setm').onclick=e=>{if(e.target===$('setm'))$('setm').classList.remove('on')};
+document.querySelectorAll('#thm button').forEach(b=>b.onclick=()=>{applyTheme(b.dataset.th);uiSet()});
+document.querySelectorAll('#smu button').forEach(b=>b.onclick=()=>{S.music=b.dataset.v==='1';uiSnd();save();uiSet()});
+document.querySelectorAll('#ssn button').forEach(b=>b.onclick=()=>{S.mute=b.dataset.v!=='1';uiSnd();save();uiSet()});
+applyTheme(themePref());
 function uiSnd(){$('sw').style.display=S.mute?'none':'';$('snd').setAttribute('aria-label',S.mute?'Sound off':'Sound on');$('snd').classList.toggle('off',S.mute);$('mus').classList.toggle('off',!S.music);$('mus').setAttribute('aria-label',S.music?'Music on':'Music off')}
 let lastCash=0,lastPop=0;
 function uiHud(){$('name').textContent=S.name+(S.sl.length>1?' · '+STY[S.ty].n:'');const lv=level(),lo=10*(10**((lv-1)/3)-1),hi=10*(10**(lv/3)-1);$('lv').textContent='Lv '+lv;$('lvf').style.width=Math.max(0,Math.min(100,(S.st.earned-lo)/(hi-lo)*100))+'%';$('stb').style.display=(S.sl.length>1&&!V)?'grid':'none';$('stb').textContent=STY[S.ty].em;{const ce=$('cash');ce.textContent=fmt(S.cash).replace(/^/,'$');const now=performance.now();if(S.cash-lastCash>Math.max(1,lastCash*.02)&&now-lastPop>600){lastPop=now;ce.classList.remove('pop');void ce.offsetWidth;ce.classList.add('pop')}lastCash=S.cash}$('rate').textContent='+$'+fmt(S.rate)+'/s'+(frenzy>0?' · Frenzy!':rush>0?' · Rush!':'');const r=Math.round(S.rep);$('stars').textContent='★'.repeat(r)+'☆'.repeat(5-r);$('repn').textContent='Reputation '+S.rep.toFixed(1);
@@ -1341,7 +1369,7 @@ addEventListener('click',()=>{if(!autoFull){autoFull=true;goFull()}},true);
 addEventListener('touchend',()=>{if(!autoFull){autoFull=true;goFull()}},true);
 
 /* ---------- auto update for the installed / website version ---------- */
-const BUILD='20261217224308';
+const BUILD='20261217230003';
 let updV='';
 function showUpd(v){
  if(updV===v)return;updV=v;
