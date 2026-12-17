@@ -191,6 +191,7 @@ const STY=[
  {k:'pet',th:{fa:'#e9f5da',fb:'#d2e9b8',fp:'dots',wc:'#e0892b',aa:'#ffffff',ab:'#e0892b',sp:'#fff6e8',sc:'#b8631a'},n:'Pet Store',em:'🐶',sign:'Pet Pals',b:'Fish, puppies and even a dragon.',items:mk([['Goldfish','🐠'],['Hamsters','🐹'],['Bunnies','🐰'],['Kittens','🐱'],['Puppies','🐶'],['Parrots','🦜'],['Turtles','🐢'],['Frogs','🐸'],['Snakes','🐍'],['Ponies','🐴'],['Penguins','🐧'],['Owls','🦉'],['Foxes','🦊'],['Unicorns','🦄'],['Dragons','🐉']])},
  {k:'toy',th:{fa:'#fff4c9',fb:'#ffdbe4',fp:'stripes',wc:'#3a86ff',aa:'#ffd166',ab:'#ef476f',sp:'#fff8d9',sc:'#ef476f'},n:'Toy Store',em:'🧸',sign:'Toy Box',b:'Balloons, teddies and toy rockets.',items:mk([['Balloons','🎈'],['Crayons','🖍️'],['Blocks','🧱'],['Kites','🪁'],['Yo-yos','🪀'],['Teddy bears','🧸'],['Dolls','🪆'],['Toy trains','🚂'],['Race cars','🏎️'],['Robots','🤖'],['Helicopters','🚁'],['Rockets','🚀'],['UFO toys','🛸'],['Castles','🏰'],['Carousels','🎠']])}
 ];
+STY.forEach((t,i)=>{if(i)t.items=t.items.map(x=>Object.assign({},x,{s:x.s*10**i,c:x.c*10**i,u:x.u*10**i,up:x.up*10**i}))});
 let P=P0;
 const SH=P.map((p,i)=>{let x,y;if(i<6){x=12+(i%3)*104;y=60+(i/3|0)*96}else{const j=i-6;x=372+(j%3)*104;y=60+(j/3|0)*96}return{x,y,w:96,h:46,ay:y+66,fl:0}});
 const UD={
@@ -248,7 +249,8 @@ function fc(){const f=FL[S.d.f]||FL[0],c=cu(),t=S.d.f?null:th();return{a:c.fa||(
 function wc(){const w=WL[S.d.w]||WL[0],c=cu(),t=S.d.w?null:th(),cw=c.wc||(t&&t.wc),m=cw||w.w;return{w:m,d:cw?shade(m,-.12):w.d,a:[c.aa||(t&&t.aa)||w.a[0],c.ab||(t&&t.ab)||w.a[1]],snow:w.snow}}
 function shk(){const f=cu().shc||(th()&&th().shc);return f?[f,shade(f,.72),shade(f,.25),shade(f,.45)]:['#9b6339','#f1d6b3','#b97a48','#dba66f']}
 function clerkCount(){return S.w.reduce((a,b)=>a+(b?1:0),0)}
-function hireCost(i){return 150*3.2**i}
+function tm(){return 10**(S.ty|0)}
+function hireCost(i){return 150*3.2**i*tm()}
 function reqOk(d){return d.req==='clerks'?clerkCount()>0:!!S.u[d.req]}
 function level(){return 1+Math.floor(3*Math.log10(1+S.st.earned/10))}
 function yesterday(){const d=new Date();d.setDate(d.getDate()-1);return dstr(d)}
@@ -259,7 +261,7 @@ function cleanSl(a,ty){const o=[],seen={};if(Array.isArray(a))for(const x of a.s
 function cleanO(o,sl,cur){const r={};if(o&&typeof o==='object')sl.forEach((x,i)=>{if(i!==cur&&o[x.id]&&typeof o[x.id]==='object')r[x.id]=o[x.id]});return r}
 function genCode(){const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<6;i++)c+=a[Math.random()*a.length|0];return c}
 function fresh(k){k=k||{};const pk=k.perk||{};
- const s={cash:25+(pk.cash?2500:0),p:P.map((_,i)=>({l:i?0:1,s:i?0:8})),u:{ads:0,scan:0,bask:0,tags:0,line:0,regs:0,exp:pk.permit?1:0,clerks:0,hustle:0,mgr:0,guard:0,train:0,cam:0},rep:3,run:0,rate:0,w:P.map((_,i)=>(i===0&&pk.clerk)||(Array.isArray(k.w)&&k.w[i])?1:0),
+ const s={cash:(25+(pk.cash?2500:0))*10**(STY[k.ty|0]?k.ty|0:0),p:P.map((_,i)=>({l:i?0:1,s:i?0:8})),u:{ads:0,scan:0,bask:0,tags:0,line:0,regs:0,exp:pk.permit?1:0,clerks:0,hustle:0,mgr:0,guard:0,train:0,cam:0},rep:3,run:0,rate:0,w:P.map((_,i)=>(i===0&&pk.clerk)||(Array.isArray(k.w)&&k.w[i])?1:0),
   stars:k.stars||0,spent:k.spent||0,perk:pk,fr:k.fr||0,st:Object.assign({sold:0,earned:0,caught:0,escaped:0,restock:0,taps:0,boss:0,orders:0,frenzy:0,combo:0},k.st||{}),
   ach:k.ach||{},col:k.col||{},d:k.d||{f:0,w:0,own:{f0:1,w0:1}},cust:cleanCust(k.cust),name:(typeof k.name==='string'&&k.name)?k.name.slice(0,16):'Shopper '+(1000+(Math.random()*9000|0)),code:(typeof k.code==='string'&&k.code)?k.code:genCode(),friends:Array.isArray(k.friends)?k.friends.filter(x=>typeof x==='string').slice(0,60):[],ign:Array.isArray(k.ign)?k.ign.filter(x=>typeof x==='string').slice(0,100):[],q:k.q||0,mute:!!k.mute,music:k.music!==false,gift:k.gift||'',streak:k.streak||0,seen:!!k.seen,ord:null,last:Date.now(),cl:k.cl|0};
  s.ty=STY[k.ty|0]?k.ty|0:0;s.sl=cleanSl(k.sl,s.ty);s.cur=Math.max(0,Math.min(s.sl.length-1,k.cur|0));s.sl[s.cur].ty=s.ty;s.nid=Math.max(k.nid|0,s.sl.reduce((m,x)=>Math.max(m,x.id),0)+1);s.o=cleanO(k.o,s.sl,s.cur);
@@ -433,7 +435,7 @@ function switchStore(i){
  newWorld();toast('Welcome to your '+STY[S.ty].n+'!');sfx.claim()}
 function storeCost(ty){return 1e6*25**(Math.max(1,ty)-1)}
 function nextStore(){for(let t=1;t<STY.length;t++)if(!S.sl.some(x=>x.ty===t))return t;return -1}
-function starGain(){return Math.max(0,Math.floor(2*Math.sqrt(S.run/1e6))-S.cl)}
+function starGain(){return Math.max(0,Math.floor(2*Math.sqrt(S.run/(1e6*tm())))-S.cl)}
 function collectStars(){const g=starGain();if(g<1)return;S.stars+=g;S.cl+=g;calcPM();save();toast('+'+g+' star'+(g>1?'s':'')+'!');sfx.claim();bigConfetti()}
 function openStore(ty){
  if(!STY[ty]||ty!==nextStore()||S.cash<storeCost(ty))return;
@@ -922,7 +924,7 @@ const Q=[
  ['Unlock Gold watches',()=>[lv(8)?1:0,1],1e7],
  ['Unlock Guitars',()=>[lv(9)?1:0,1],5e7]
 ];
-function quest(){if(S.q<Q.length)return Q[S.q];const k=S.q-Q.length,g=1e9*3**k;return['Earn $'+fmt(g)+' in total',()=>[S.st.earned,g],g*.05]}
+function quest(){if(S.q<Q.length){const q=Q[S.q];return[q[0],q[1],q[2]*tm()]}const k=S.q-Q.length,g=1e9*3**k;return['Earn $'+fmt(g)+' in total',()=>[S.st.earned,g],g*.05*tm()]}
 $('qc').onclick=()=>{const q=quest(),[c,g]=q[1]();if(c<g)return;S.cash+=q[2];S.q++;sfx.claim();toast('Goal complete! +$'+fmt(q[2]));coins(180,60,14);vib(30);uiQuest()};
 function uiQuest(){const q=quest(),[c,g]=q[1](),done=c>=g;$('qt').textContent=qn(q[0]);$('qr').textContent=done?'Done! Claim your reward':`${fmt(Math.min(c,g))} / ${fmt(g)} · Reward $${fmt(q[2])}`;$('qf').style.width=Math.min(100,c/g*100)+'%';const b=$('qc');b.classList.toggle('on',done);b.textContent='Claim $'+fmt(q[2])}
 const ACH=[
@@ -970,7 +972,7 @@ function rows(){
   });
  }else if(tab==='up'||tab==='staff'){
   if(tab==='staff')S.p.forEach((p,i)=>{if(!p.l)return;const h=!!S.w[i],c=hireCost(i);r.push({id:'w'+i,ic:'clerks',name:`${P[i].n} worker`,desc:h?'Keeps this shelf stocked for you, even while you are away':'Hire a worker who only stocks this shelf',b:[{a:'w:'+i,l1:h?'Hired':'Hire',l2:h?'':'$'+fmt(c),on:!h&&S.cash>=c}]})});
-  for(const k in UD){const d=UD[k];if(d.tab!==tab)continue;if(d.req&&!reqOk(d))continue;const L=S.u[k],n=nfor(d.b,d.g,L,d.m),cost=gsum(d.b,d.g,L,n);
+  for(const k in UD){const d=UD[k];if(d.tab!==tab)continue;if(d.req&&!reqOk(d))continue;const L=S.u[k],n=nfor(d.b*tm(),d.g,L,d.m),cost=gsum(d.b*tm(),d.g,L,n);
    r.push({id:'u'+k,ic:k,name:d.n+(d.m>1?` · ${L}/${d.m}`:''),desc:d.d(L),b:[{a:'u:'+k,l1:n?(n>1?`Buy ×${n}`:(['clerks','guard'].includes(k)?'Hire':k==='exp'?'Build':'Buy')):(k==='exp'?'Open':'Maxed'),l2:n?'$'+fmt(cost):'',on:n>0&&S.cash>=cost}]})}
  }else if(tab==='decor'){
   r.push({id:'dh',ic:'fr',name:`Store appeal +${appeal()}%`,desc:'Every decoration you own raises all prices, in every store you own.',b:[]});
@@ -990,7 +992,7 @@ function rows(){
   idleCredit();const gain=starGain(),free=S.stars-S.spent;
   r.push({id:'fs',ic:'star',name:`Franchise stars: ${free} unspent`,desc:`Each unspent star adds 10% to every price. ${S.spent} spent on perks. This store has earned $${fmt(S.run)}.`,b:[]});
   S.sl.forEach((x,i)=>{const t=STY[x.ty],here=i===S.cur,bb=here?S:S.o[x.id]||{};r.push({id:'s'+x.id,ic:'e:'+t.em,name:t.n+(here?' (you are here)':''),desc:`$${fmt(+bb.cash||0)} cash · $${fmt(+bb.run||0)} earned${here?'':' · earns a little while you are away'}`,b:[{a:'sw:'+i,l1:here?'Here':'Go',l2:'',on:!here}]})});
-  r.push({id:'fc',ic:'star',name:'Collect stars',desc:gain?`Claim ${gain} star${gain>1?'s':''} for what this store has earned. The store keeps going.`:`Next star when this store has earned $${fmt(1e6*((S.cl+1)/2)**2)}.`,b:[{a:'cs',l1:'Collect',l2:'+'+gain+' ★',on:gain>0}]});
+  r.push({id:'fc',ic:'star',name:'Collect stars',desc:gain?`Claim ${gain} star${gain>1?'s':''} for what this store has earned. The store keeps going.`:`Next star when this store has earned $${fmt(1e6*tm()*((S.cl+1)/2)**2)}.`,b:[{a:'cs',l1:'Collect',l2:'+'+gain+' ★',on:gain>0}]});
   const nx=nextStore();for(let ty=1;ty<STY.length;ty++){if(S.sl.some(x=>x.ty===ty))continue;const t=STY[ty],cost=storeCost(ty),isNext=ty===nx,ok=isNext&&S.cash>=cost;r.push({id:'n'+ty,ic:'e:'+t.em,name:'Open a '+t.n,desc:!isNext?`${t.b} Costs $${fmt(cost)}. Open the ${STY[nx].n} first.`:ok?`${t.b} Costs $${fmt(cost)} from this store. Keeps this store and collects ${gain} star${gain===1?'':'s'}.`:`${t.b} Costs $${fmt(cost)}. You have $${fmt(S.cash)}.`,b:[{a:'os:'+ty,l1:conf==='os:'+ty?'Tap again':'Open',l2:'$'+fmt(cost),on:ok}]})}
   for(const k of PK){const own=!!S.perk[k.id];r.push({id:'k'+k.id,ic:'k',name:k.n,desc:k.d,b:[{a:'k:'+k.id,l1:own?'Owned':'Buy',l2:own?'':k.c+' ★',on:!own&&free>=k.c}]})}
   r.push({id:'st',ic:'stats',name:'Your stats',desc:`${fmt(S.st.sold)} items sold · ${fmt(S.st.caught)} thieves caught · ${fmt(S.st.boss)} bosses · ${fmt(S.st.escaped)} got away · ${fmt(S.st.orders)} orders · $${fmt(S.st.earned)} earned · ${S.sl.length} store${S.sl.length>1?'s':''}`,b:[]});
@@ -1048,7 +1050,7 @@ function act(a){
   else if(k==='s')shelfTap(i);
   else{const p=S.p[i],n=nfor(P[i].up,1.16,p.l-1,200),c=gsum(P[i].up,1.16,p.l-1,n);if(n&&S.cash>=c){const mi=nextMile(p.l);S.cash-=c;p.l+=n;SH[i].fl=1;sfx.buy();if(mi&&p.l>=mi){toast(P[i].n+' price doubled!');confetti(SH[i].x+48,SH[i].y+10,20)}flt(SH[i].x+48,SH[i].y-4,'Lv '+p.l,'#ffd166')}}}
  else if(a.startsWith('w:')){const i=+a.slice(2),c=hireCost(i);if(S.p[i]&&S.p[i].l&&!S.w[i]&&S.cash>=c){S.cash-=c;S.w[i]=1;sfx.buy();toast(P[i].n+' worker hired!')}}
- else if(a.startsWith('u:')){const k=a.slice(2),d=UD[k],L=S.u[k],n=nfor(d.b,d.g,L,d.m),c=gsum(d.b,d.g,L,n);if(n&&S.cash>=c){S.cash-=c;S.u[k]+=n;sfx.buy();
+ else if(a.startsWith('u:')){const k=a.slice(2),d=UD[k],L=S.u[k],n=nfor(d.b*tm(),d.g,L,d.m),c=gsum(d.b*tm(),d.g,L,n);if(n&&S.cash>=c){S.cash-=c;S.u[k]+=n;sfx.buy();
   if(k==='regs')toast('New register open!');if(k==='clerks')toast('Clerk hired!');if(k==='guard')toast('Guard on duty!');if(k==='mgr'&&L===0)toast('Manager hired!');if(k==='cam'&&L===0)toast('Cameras installed!');
   if(k==='exp'){fit();toast('The Deluxe wing is open!');shake=.5;vib(90);sfx.claim();camT=maxCam();setTimeout(bigConfetti,300)}}}
  else if(a.startsWith('d:')){const id=a.slice(2);
@@ -1077,7 +1079,7 @@ let ordShown=-1;
 function uiOrder(){const o=S.ord,el=$('order');el.classList.toggle('on',!!o);if(!o)return;if(ordShown!==o.i){ordShown=o.i;icon($('oic').getContext('2d'),'p'+o.i)}
  $('ot').textContent=`${o.who}: ${o.n} ${P[o.i].n}`;$('os').textContent=`${o.got}/${o.n} · ${Math.ceil(o.t)}s · pays $${fmt(o.rew)}`;$('of').style.width=(o.got/o.n*100)+'%';
  const s=S.p[o.i].s,take=Math.min(s,o.n-o.got);$('od').disabled=take<=0;$('odl').textContent=take>0?'×'+take:'Restock first'}
-function uiDots(){const can={shelf:false,up:false,staff:false,decor:false,fr:false,friends:false};S.p.forEach((p,i)=>{if(p.l?S.cash>=gsum(P[i].up,1.16,p.l-1,1):canUnlock(i)&&S.cash>=P[i].u)can.shelf=true});for(const k in UD){const d=UD[k];if(d.req&&!reqOk(d))continue;if(S.u[k]<d.m&&S.cash>=d.b*d.g**S.u[k])can[d.tab]=true}
+function uiDots(){const can={shelf:false,up:false,staff:false,decor:false,fr:false,friends:false};S.p.forEach((p,i)=>{if(p.l?S.cash>=gsum(P[i].up,1.16,p.l-1,1):canUnlock(i)&&S.cash>=P[i].u)can.shelf=true});for(const k in UD){const d=UD[k];if(d.req&&!reqOk(d))continue;if(S.u[k]<d.m&&S.cash>=d.b*tm()*d.g**S.u[k])can[d.tab]=true}
  if(S.p.some((p,i)=>p.l&&!S.w[i]&&S.cash>=hireCost(i)))can.staff=true;can.decor=D.some(d=>!S.d.own[d.id]&&S.cash>=d.c&&(!d.exp||S.u.exp));can.friends=reqs.length>0;can.fr=starGain()>0||PK.some(k=>!S.perk[k.id]&&S.stars-S.spent>=k.c);
  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('dot',!!can[b.dataset.t]&&b.dataset.t!==tab))}
 
@@ -1248,7 +1250,7 @@ addEventListener('click',()=>{if(!autoFull){autoFull=true;goFull()}},true);
 addEventListener('touchend',()=>{if(!autoFull){autoFull=true;goFull()}},true);
 
 /* ---------- auto update for the installed / website version ---------- */
-const BUILD='20261217034716';
+const BUILD='20261217034927';
 let updV='';
 function showUpd(v){
  if(updV===v)return;updV=v;
