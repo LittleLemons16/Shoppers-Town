@@ -180,8 +180,7 @@ const UD={
  line:{tab:'up',n:'Comfy queue',b:100,g:2.2,m:8,d:L=>`Shoppers wait ${20+6*L}s in line`},
  regs:{tab:'up',n:'Extra register',b:800,g:15,m:2,d:L=>`${1+L} of 3 registers open`},
  exp:{tab:'up',n:'Deluxe wing',b:1e5,g:1,m:1,d:L=>L?'Open, with 9 more shelves':'Knock down the wall for 9 more shelves'},
- clerks:{tab:'staff',n:'Stock clerk',b:150,g:20,m:3,d:L=>L?`${L} clerk${L>1?'s':''} restock for you, even while away`:'Restocks shelves for you, even while away'},
- hustle:{tab:'staff',n:'Clerk hustle',b:250,g:1.7,m:20,req:'clerks',d:L=>`Clerks work at ${100+15*L}% speed`},
+ hustle:{tab:'staff',n:'Worker hustle',b:250,g:1.7,m:20,req:'clerks',d:L=>`Shelf workers restock at ${100+15*L}% speed`},
  mgr:{tab:'staff',n:'Register manager',b:2000,g:2.2,m:10,d:L=>L?`Taps the registers for you: +${25*L}% speed`:'Taps the registers so you can just watch'},
  guard:{tab:'staff',n:'Security guard',b:500,g:1,m:1,d:L=>L?'On duty at the door':'Stands by the door and tackles thieves'},
  train:{tab:'staff',n:'Guard training',b:900,g:2.1,m:6,req:'guard',d:L=>`Stops ${Math.round(100*gch(L))}% of fleeing thieves`},
@@ -202,7 +201,7 @@ const RK=Object.keys(RARE);
 const PK=[
  {id:'bread',n:'Bakery license',d:'Every new store starts with Bread unlocked',c:1},
  {id:'cash',n:'Seed money',d:'Every new store starts with $2,500',c:1},
- {id:'clerk',n:'Loyal clerk',d:'Every new store starts with a stock clerk',c:2},
+ {id:'clerk',n:'Loyal clerk',d:'Every new store starts with a worker on the Apples shelf',c:2},
  {id:'walk',n:'Brisk walkers',d:'Shoppers walk 25% faster',c:2},
  {id:'radar',n:'Thief radar',d:'Every thief gets a red ring, even disguised ones',c:2},
  {id:'cheap',n:'Bargain supplier',d:'Stock costs 25% less',c:2},
@@ -226,6 +225,9 @@ const cu=()=>S.cust||{};
 function fc(){const f=FL[S.d.f]||FL[0],c=cu();return{a:c.fa||f.c[0],b:c.fb||f.c[1],t:c.fp||f.t}}
 function wc(){const w=WL[S.d.w]||WL[0],c=cu(),m=c.wc||w.w;return{w:m,d:c.wc?shade(m,-.12):w.d,a:[c.aa||w.a[0],c.ab||w.a[1]],snow:w.snow}}
 function shk(){const f=cu().shc;return f?[f,shade(f,.72),shade(f,.25),shade(f,.45)]:['#9b6339','#f1d6b3','#b97a48','#dba66f']}
+function clerkCount(){return S.w.reduce((a,b)=>a+(b?1:0),0)}
+function hireCost(i){return 150*3.2**i}
+function reqOk(d){return d.req==='clerks'?clerkCount()>0:!!S.u[d.req]}
 function level(){return 1+Math.floor(3*Math.log10(1+S.st.earned/10))}
 function yesterday(){const d=new Date();d.setDate(d.getDate()-1);return dstr(d)}
 
@@ -233,14 +235,14 @@ const HEX=/^#[0-9a-fA-F]{6}$/,PATS=['tile','wood','marble','plain','stripes','do
 function cleanCust(c){const o={};if(!c||typeof c!=='object')return o;for(const k of CKEYS)if(typeof c[k]==='string'&&HEX.test(c[k]))o[k]=c[k].toLowerCase();if(PATS.includes(c.fp))o.fp=c.fp;if(typeof c.sn==='string')o.sn=c.sn.slice(0,18);if(c.sg===false)o.sg=false;if(c.rug===false)o.rug=false;if(c.pp&&typeof c.pp==='object'){o.pp={};for(const k in c.pp){const a=c.pp[k];if(/^[a-z]+\d$/.test(k)&&Array.isArray(a)&&a.length===2&&isFinite(a[0])&&isFinite(a[1]))o.pp[k]=[Math.max(10,Math.min(710,a[0]|0)),Math.max(70,Math.min(468,a[1]|0))]}}return o}
 function genCode(){const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<6;i++)c+=a[Math.random()*a.length|0];return c}
 function fresh(k){k=k||{};const pk=k.perk||{};
- const s={cash:25+(pk.cash?2500:0),p:P.map((_,i)=>({l:i?0:1,s:i?0:8})),u:{ads:0,scan:0,bask:0,tags:0,line:0,regs:0,exp:pk.permit?1:0,clerks:pk.clerk?1:0,hustle:0,mgr:0,guard:0,train:0,cam:0},rep:3,run:0,rate:0,
+ const s={cash:25+(pk.cash?2500:0),p:P.map((_,i)=>({l:i?0:1,s:i?0:8})),u:{ads:0,scan:0,bask:0,tags:0,line:0,regs:0,exp:pk.permit?1:0,clerks:0,hustle:0,mgr:0,guard:0,train:0,cam:0},rep:3,run:0,rate:0,w:P.map((_,i)=>(i===0&&pk.clerk)||(Array.isArray(k.w)&&k.w[i])?1:0),
   stars:k.stars||0,spent:k.spent||0,perk:pk,fr:k.fr||0,st:Object.assign({sold:0,earned:0,caught:0,escaped:0,restock:0,taps:0,boss:0,orders:0,frenzy:0,combo:0},k.st||{}),
   ach:k.ach||{},col:k.col||{},d:k.d||{f:0,w:0,own:{f0:1,w0:1}},cust:cleanCust(k.cust),name:(typeof k.name==='string'&&k.name)?k.name.slice(0,16):'Shopper '+(1000+(Math.random()*9000|0)),code:(typeof k.code==='string'&&k.code)?k.code:genCode(),friends:Array.isArray(k.friends)?k.friends.filter(x=>typeof x==='string').slice(0,60):[],q:k.q||0,mute:!!k.mute,music:k.music!==false,gift:k.gift||'',streak:k.streak||0,seen:!!k.seen,ord:null,last:Date.now()};
  if(pk.bread)s.p[1]={l:1,s:8};
  return s}
 let S=fresh();
 let V=null,editMode=false,dragProp=null,DB=null,MYID=null,pdoc=null,lastPub='',pubErr=false;
-function load(sv){const s=fresh(sv||{});if(sv){for(const k of['cash','rep','run','rate','last'])if(typeof sv[k]==='number')s[k]=sv[k];if(Array.isArray(sv.p))sv.p.forEach((p,i)=>{if(s.p[i]&&p)s.p[i]={l:p.l|0,s:p.s|0}});if(sv.u)for(const k in s.u)if(k in sv.u)s.u[k]=sv.u[k]|0;if(sv.ord&&typeof sv.ord.i==='number')s.ord=sv.ord;if(s.p.slice(6).some(p=>p.l))s.u.exp=1}return s}
+function load(sv){const s=fresh(sv||{});if(sv){for(const k of['cash','rep','run','rate','last'])if(typeof sv[k]==='number')s[k]=sv[k];if(Array.isArray(sv.p))sv.p.forEach((p,i)=>{if(s.p[i]&&p)s.p[i]={l:p.l|0,s:p.s|0}});if(sv.u)for(const k in s.u)if(k in sv.u)s.u[k]=sv.u[k]|0;if(!Array.isArray(sv.w)&&sv.u&&sv.u.clerks){let n=sv.u.clerks|0;s.p.forEach((p,i)=>{if(n>0&&p.l){s.w[i]=1;n--}})}s.u.clerks=0;if(sv.ord&&typeof sv.ord.i==='number')s.ord=sv.ord;if(s.p.slice(6).some(p=>p.l))s.u.exp=1}return s}
 let cdoc=null,dirty=false;
 function save(){S.last=Date.now();dirty=true;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function cloudPush(){if(!cdoc||!dirty)return;dirty=false;try{cdoc.set({json:JSON.stringify(S),t:S.last}).catch(()=>{dirty=true})}catch(e){dirty=true}}
@@ -260,7 +262,7 @@ async function cloudInit(localT){
   }catch(e){await new Promise(r=>setTimeout(r,4000))}
  }
 }
-function storeSnap(){return{p:S.p.map(x=>[x.l,x.s]),u:{exp:S.u.exp,regs:S.u.regs,clerks:S.u.clerks,mgr:S.u.mgr,guard:S.u.guard,cam:S.u.cam},d:{f:S.d.f,w:S.d.w,own:Object.keys(S.d.own)},cust:S.cust}}
+function storeSnap(){return{w:S.w.map(x=>x?1:0),p:S.p.map(x=>[x.l,x.s]),u:{exp:S.u.exp,regs:S.u.regs,mgr:S.u.mgr,guard:S.u.guard,cam:S.u.cam},d:{f:S.d.f,w:S.d.w,own:Object.keys(S.d.own)},cust:S.cust}}
 function profile(){return{name:S.name,code:S.code,lvl:level(),stars:S.stars,fr:S.fr,sold:Math.floor(S.st.sold),caught:S.st.caught|0,badges:achN(),rare:colN(),sn:cu().sn||'Shoppers Town',store:storeSnap(),t:Date.now()}}
 function pubPush(){if(!pdoc||pubErr)return;const p=profile(),j=JSON.stringify(Object.assign({},p,{t:0}));if(j===lastPub)return;lastPub=j;try{pdoc.set(p).catch(e=>{lastPub='';if(e&&e.code==='invalid_argument')pubErr=true})}catch(e){lastPub=''}}
 setInterval(cloudPush,15000);setInterval(pubPush,20000);
@@ -276,9 +278,10 @@ function calcPM(){pm=(1+.12*S.u.tags)*(1+.1*(S.stars-S.spent))*(1+appeal()/100)*
 function cap(i){return 8+2*(Math.max(1,lv(i))-1)}
 function unit(i){return P[i].c*(S.perk.cheap?.75:1)}
 const MILES=[10,25,50,75,100,150,200];
-function price(i){const L=Math.max(1,lv(i));let m=1;for(const q of MILES)if(L>=q)m*=2;return P[i].s*(1+.25*(L-1))*m*pm}
+const ECON=1.8;
+function price(i){const L=Math.max(1,lv(i));let m=1;for(const q of MILES)if(L>=q)m*=2;return P[i].s*(1+.25*(L-1))*m*pm*ECON}
 function nextMile(L){for(const q of MILES)if(L<q)return q;return 0}
-function spawnBase(L){return 2.4*0.9**L}
+function spawnBase(L){return 5*0.9**L}
 function gch(L){return Math.min(.95,.4+.1*L)}
 function firstLocked(){return S.p.findIndex(p=>!p.l)}
 function canUnlock(i){return i===firstLocked()&&(i<6||S.u.exp)}
@@ -434,7 +437,7 @@ function leave(e){const cx=CX+e.ln;e.path=e.y>=380&&e.x<330?[{x:e.x,y:468},{x:cx
 function move(e,dt){const x0=e.x,y0=e.y;let d=e.spd*dt;while(d>0&&e.path.length){const p=e.path[0],dx=p.x-e.x,dy=p.y-e.y,l=Math.hypot(dx,dy);if(l<=d){e.x=p.x;e.y=p.y;e.path.shift();d-=l}else{e.x+=dx/l*d;e.y+=dy/l*d;d=0}}e.mv=Math.abs(e.x-x0)+Math.abs(e.y-y0)>.001;return e.path.length===0}
 function goShelf(e){const s=SH[e.vis[0]];route(e,s.x+14+Math.random()*(s.w-28),s.ay);e.st='toS'}
 function qSpot(j){return j<9?{x:120+j*21,y:QY}:{x:36+((j-9)%13)*21,y:QY+16}}
-function fleeSpd(tv){return tv==='s'?240:tv==='b'?120:165}
+function fleeSpd(tv){return tv==='s'?180:tv==='b'?95:125}
 
 function spawn(kind,tv){
  const un=S.p.map((p,i)=>p.l?i:-1).filter(i=>i>=0);
@@ -442,7 +445,7 @@ function spawn(kind,tv){
  if(!kind){const tc=S.st.sold<8?0:.06+Math.min(.06,S.fr*.01),luck=S.perk.lucky?2:1;if(Math.random()<tc)k='t';else if(Math.random()<.04*luck)k='v';else if(S.st.sold>=20&&Math.random()<.025*luck)r=pick(RK)}
  if(k==='t'&&!tv){tv='n';const c=S.st.caught,x=Math.random();if(c>=10&&!ents.some(e=>e.tv==='b')&&x<.09)tv='b';else if(c>=3&&x<.35)tv='s';else if(c>=5&&x<.6)tv='d'}
  const wk=S.perk.walk?1.25:1;
- const spd=k!=='t'?(92+Math.random()*26)*wk:tv==='s'?130:tv==='b'?80:tv==='d'?100*wk:96;
+ const spd=k!=='t'?(54+Math.random()*14)*wk:tv==='s'?108:tv==='b'?60:tv==='d'?64*wk:74;
  const e={id:nid++,k,tv:k==='t'?tv:null,r,x:CX,y:512,ln:Math.random()*12-4,spd,hp:tv==='b'&&k==='t'?3:1,items:[],vis:[],ph:Math.random()*6,pat:20+6*S.u.line,look:look(k,tv,r),path:[],mood:null,moodT:0,mv:false,stun:0};
  if(k==='t'){e.vis=[pick(un.slice(-3))];if(tv==='b')toast('Boss thief! Tap 3 times!','bad')}
  else{const n=1+(Math.random()*(1+S.u.bask)|0);for(let j=0;j<n;j++)e.vis.push(pick(un));e.vis.sort((a,b)=>b-a)}
@@ -495,17 +498,17 @@ function bigConfetti(){const v=viewRange();for(let k=0;k<5;k++)confetti(v[0]+(v[
 function update(dt){
  T+=dt;calcPM();
  if(V)for(const e of V.ents){e.x+=e.dx*24*dt;if(Math.abs(e.x-e.x0)>46)e.dx*=-1}
- const mult=(.6+S.rep*.15)*(rush>0?3:1),iv=Math.max(.35,spawnBase(S.u.ads)/mult),cap2=S.u.exp?34:26;
+ const mult=(.6+S.rep*.15)*(rush>0?2:1),iv=Math.max(.9,spawnBase(S.u.ads)/mult),cap2=S.u.exp?22:14;
  spT-=dt;if(spT<=0){spT=iv*(.7+Math.random()*.6);if(ents.length<cap2)spawn()}
  if(rush>0)rush-=dt;
- rushT-=dt;if(rushT<=0){rushT=80+Math.random()*90;if(S.st.sold>=15){if(S.st.caught>=3&&Math.random()<.3){gang=3;gangT=0;toast('Thief gang incoming!','bad')}else{rush=15;toast('Rush hour! Shoppers ×3')}}}
+ rushT-=dt;if(rushT<=0){rushT=80+Math.random()*90;if(S.st.sold>=15){if(S.st.caught>=3&&Math.random()<.3){gang=3;gangT=0;toast('Thief gang incoming!','bad')}else{rush=15;toast('Rush hour! Shoppers ×2')}}}
  if(gang>0){gangT-=dt;if(gangT<=0){gangT=1.1;gang--;spawn('t')}}
  if(frenzy>0){frenzy-=dt;if(frenzy<=0){toast(`Frenzy over: ${frzN} taps, +$${fmt(frzSum)}`)}}else if(frzCD>0)frzCD-=dt;
  shake=Math.max(0,shake-dt);
  for(const e of ents){
   e.mv=false;if(e.moodT>0){e.moodT-=dt;if(e.moodT<=0)e.mood=null}
   switch(e.st){
-   case 'toS':if(e.stun>0){e.stun-=dt;break}if(move(e,dt)){e.st='br';e.t=.25+Math.random()*.3}break;
+   case 'toS':if(e.stun>0){e.stun-=dt;break}if(move(e,dt)){e.st='br';e.t=.9+Math.random()*.9}break;
    case 'br':if((e.t-=dt)<=0)takeItem(e);break;
    case 'toQ':if(move(e,dt))e.st='q';break;
    case 'q':{const sp=qSpot(queue.indexOf(e));e.path=[sp];move(e,dt);e.pat-=dt;if(e.pat<=0)quitQ(e);break}
@@ -522,12 +525,12 @@ function update(dt){
  for(let k=0;k<nr;k++){const r=R[k];regFl[k]=Math.max(0,regFl[k]-dt*3);
   if(!r.c){const c=queue[0];if(c&&c.st==='q'){queue.shift();r.c=c;c.st='toR';c.spd*=1.6;c.path=[{x:REG[k]+4,y:RY}]}}
   else{const c=r.c;if(c.st==='pay'){c.pt-=dt*boost;if(c.pt<=0){payout(c,k);r.c=null}}else if(c.dead||c.st!=='toR')r.c=null}}
- while(clerks.length<S.u.clerks){const j=clerks.length;clerks.push({x:CX-8-j*9,y:54,ln:-8-j*9,path:[],spd:70,st:'home',ph:Math.random()*6,i:null,look:{sh:'#ffffff',pa:'#3c4f76',sk:pick(SKIN),hr:pick(HAIR)}})}
- for(const c of clerks){c.spd=115*(1+.15*S.u.hustle);c.mv=false;
-  if(c.st==='home'){if(move(c,dt)){let best=-1,bf=.6;S.p.forEach((p,i)=>{if(!p.l||clerks.some(o=>o!==c&&o.i===i))return;const f=p.s/cap(i);if(f<=bf&&S.cash>=unit(i)){bf=f;best=i}});if(best>=0){c.i=best;const s=SH[best];route(c,s.x+18+Math.random()*(s.w-36),s.ay);c.st='go'}}}
-  else if(c.st==='go'){if(move(c,dt)){c.st='stk';c.t=1.1/(1+.2*S.u.hustle)}}
-  else if(c.st==='stk'){if((c.t-=dt)<=0){const before=S.cash,n=restock(c.i);if(n>0)flt(c.x,c.y-44,'-$'+fmt(before-S.cash),'#bde0fe');c.i=null;route(c,CX+c.ln,54);c.st='back'}}
-  else if(c.st==='back'){if(move(c,dt))c.st='home'}
+ for(let i=0;i<S.w.length;i++)if(S.w[i]&&S.p[i].l&&!clerks.some(c=>c.sh===i)){const sh=SH[i],ln=-8-(clerks.length%4)*6,c={sh:i,x:CX+ln,y:54,ln,path:[],spd:80,st:'go',ph:Math.random()*6,i:null,mv:false,look:{sh:'#ffffff',pa:'#3c4f76',sk:pick(SKIN),hr:pick(HAIR)}};route(c,sh.x+14,sh.ay+4);clerks.push(c)}
+ if(clerks.some(c=>!S.w[c.sh]))clerks=clerks.filter(c=>S.w[c.sh]);
+ for(const c of clerks){c.spd=80*(1+.15*S.u.hustle);c.mv=false;const i=c.sh,p=S.p[i];
+  if(c.st==='go'){if(move(c,dt))c.st='idle'}
+  else if(c.st==='idle'){if(p.l&&p.s<cap(i)*.7&&S.cash>=unit(i)){c.st='stk';c.t=1.1/(1+.2*S.u.hustle)}}
+  else if(c.st==='stk'){if((c.t-=dt)<=0){const before=S.cash,n=restock(i);if(n>0)flt(c.x,c.y-44,'-$'+fmt(before-S.cash),'#bde0fe');c.st='idle'}}
  }
  if(S.ord){S.ord.t-=dt;if(S.ord.t<=0){toast(S.ord.who+"'s order expired",'bad');S.ord=null;ordT=70+Math.random()*80}}
  else if(S.st.sold>=30){ordT-=dt;if(ordT<=0)newOrder()}
@@ -546,7 +549,7 @@ function deliver(){const o=S.ord;if(!o)return;const p=S.p[o.i],take=Math.min(p.s
 
 /* ---------- render ---------- */
 let dpr=1,sc=1,ox=0,oy=0,rw=1,rh=1;
-function fit(){const r=stage.getBoundingClientRect(),qh=(V?$('vb'):$('quest')).offsetHeight+10,ah=Math.max(60,r.height-qh);rw=r.width;rh=r.height;dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.max(1,Math.round(r.width*dpr));cv.height=Math.max(1,Math.round(r.height*dpr));const s1=Math.min(r.width/360,ah/(H-52)),sa=Math.min(r.width/WW(),ah/(H-52));sc=sa>=1||sa>=s1*.92?sa:s1;oy=qh-52*sc+Math.max(0,(ah-(H-52)*sc)/2);camT=clampCam(camT);camX=clampCam(camX)}
+function fit(){const r=stage.getBoundingClientRect(),qh=(V?$('vb'):$('quest')).offsetHeight+10,ah=Math.max(60,r.height-qh);rw=r.width;rh=r.height;dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.max(1,Math.round(r.width*dpr));cv.height=Math.max(1,Math.round(r.height*dpr));const s1=Math.min(r.width/360,ah/H),sa=Math.min(r.width/WW(),ah/H);sc=sa>=1||sa>=s1*.92?sa:s1;oy=qh+Math.max(0,(ah-H*sc)/2);camT=clampCam(camT);camX=clampCam(camX)}
 const ro=new ResizeObserver(fit);ro.observe(stage);
 function canPan(){return WW()*sc>rw+1}
 function maxCam(){return Math.max(0,WW()-rw/sc)}
@@ -702,7 +705,7 @@ const Q=[
  ['Catch a thief by tapping them',()=>[S.st.caught,1],80],
  ['Buy Billboard ads',()=>[S.u.ads,1],60],
  ['Buy a decoration in the Decor tab',()=>[decN(),1],100],
- ['Hire a stock clerk',()=>[S.u.clerks,1],150],
+ ['Hire a worker for a shelf',()=>[clerkCount(),1],150],
  ['Sell 100 items',()=>[S.st.sold,100],250],
  ['Unlock Milk',()=>[lv(2)?1:0,1],300],
  ['Reach a 4 star reputation',()=>[S.rep,4],400],
@@ -720,7 +723,7 @@ const Q=[
  ['Unlock Sneakers',()=>[lv(5)?1:0,1],50000],
  ['Open the Deluxe wing',()=>[S.u.exp,1],60000],
  ['Unlock Headphones',()=>[lv(6)?1:0,1],150000],
- ['Hire a second clerk',()=>[S.u.clerks,2],100000],
+ ['Hire workers for two shelves',()=>[clerkCount(),2],100000],
  ['Catch 100 thieves',()=>[S.st.caught,100],200000],
  ['Earn $5M in total',()=>[S.st.earned,5e6],1e6],
  ['Open your first franchise',()=>[S.fr,1],5e4],
@@ -755,8 +758,8 @@ function showM(){if(mOpen||!mq.length)return;const m=mq.shift();mOpen=true;$('mh
  else if(m.ic==='coins'){for(let k=0;k<7;k++){ell(g,60,74-k*6,24,8);F(g,'#e0a21f');ell(g,60,72-k*6,24,8);F(g,'#ffd166')}txt(g,'$',60,30,20,'#b8770b',700)}
  else{person(g,40,84,{k:'cash',sh:'#fff',pa:'#2d3047',sk:'#e0ac69',hr:'#4a2c17'},0);person(g,80,84,{k:'c',sh:'#3a86ff',pa:'#2d3047',sk:'#f1c27d',hr:'#b5361b',bag:1,mood:'happy'},0);item(g,0,58,30,14)}
  $('mb').onclick=()=>{$('modal').className='';mOpen=false;m.fn&&m.fn();showM()};$('modal').className='on';$('mb').focus()}
-function offline(away){if(!S.seen||away<60||S.rate<=0)return;const capS=S.perk.away?43200:S.u.clerks?14400:900,f=S.perk.away?.75:.5,e=S.rate*f*Math.min(away,capS);if(e<1)return;
- modal('Welcome back!',`Your store made $${fmt(e)} while you were away.${S.u.clerks||S.perk.away?'':' Hire a stock clerk to keep earning for longer.'}`,'Collect',()=>{S.cash+=e;S.run+=e;S.st.earned+=e;sfx.claim();coins(180,240,14)},'coins')}
+function offline(away){if(!S.seen||away<60||S.rate<=0)return;const capS=S.perk.away?43200:clerkCount()?14400:900,f=S.perk.away?.75:.5,e=S.rate*f*Math.min(away,capS);if(e<1)return;
+ modal('Welcome back!',`Your store made $${fmt(e)} while you were away.${clerkCount()||S.perk.away?'':' Hire shelf workers to keep earning for longer.'}`,'Collect',()=>{S.cash+=e;S.run+=e;S.st.earned+=e;sfx.claim();coins(180,240,14)},'coins')}
 const SMUL=[1,1.5,2,3,4,5,8];
 function daily(){const d=today();if(!S.seen||S.gift===d)return;S.streak=S.gift===yesterday()?S.streak+1:1;S.gift=d;const day=(S.streak-1)%7+1,g=Math.max(50,S.rate*120)*SMUL[day-1],star=day===7;
  const mx=SMUL.map((_,k)=>`<div class="${k<day-1?'y':''}${k===day-1?' y n':''}">Day ${k+1}${k===6?'<br>+1 ★':''}</div>`).join('');
@@ -772,10 +775,11 @@ function rows(){
     r.push({id:'p'+i,ic:'p'+i,name:`${P[i].n} · Lv ${p.l}`,desc:`$${fmt(price(i))} each · stock ${p.s}/${cap(i)}${mi?` · ×2 price at Lv ${mi}`:''}`,b:[
      {a:'p'+i+':s',l1:need?'Restock':'Full',l2:need?'$'+fmt(rc):'',on:need>0&&S.cash>=unit(i),cls:'alt'},
      {a:'p'+i+':u',l1:n?(n>1?`Upgrade ×${n}`:'Upgrade'):'Maxed',l2:n?'$'+fmt(cost):'',on:n>0&&S.cash>=cost}]})}
-   else if(i===firstLocked()){const wing=i>=6&&!S.u.exp;r.push({id:'p'+i,ic:'p'+i,name:P[i].n,desc:wing?'Needs the Deluxe wing (Upgrades tab)':`New shelf · sells for $${fmt(P[i].s*pm)} each`,b:[{a:'p'+i+':l',l1:wing?'Locked':'Unlock',l2:'$'+fmt(P[i].u),on:!wing&&S.cash>=P[i].u}]})}
+   else if(i===firstLocked()){const wing=i>=6&&!S.u.exp;r.push({id:'p'+i,ic:'p'+i,name:P[i].n,desc:wing?'Needs the Deluxe wing (Upgrades tab)':`New shelf · sells for $${fmt(P[i].s*pm*ECON)} each`,b:[{a:'p'+i+':l',l1:wing?'Locked':'Unlock',l2:'$'+fmt(P[i].u),on:!wing&&S.cash>=P[i].u}]})}
   });
  }else if(tab==='up'||tab==='staff'){
-  for(const k in UD){const d=UD[k];if(d.tab!==tab)continue;if(d.req&&!S.u[d.req])continue;const L=S.u[k],n=nfor(d.b,d.g,L,d.m),cost=gsum(d.b,d.g,L,n);
+  if(tab==='staff')S.p.forEach((p,i)=>{if(!p.l)return;const h=!!S.w[i],c=hireCost(i);r.push({id:'w'+i,ic:'clerks',name:`${P[i].n} worker`,desc:h?'Keeps this shelf stocked for you, even while you are away':'Hire a worker who only stocks this shelf',b:[{a:'w:'+i,l1:h?'Hired':'Hire',l2:h?'':'$'+fmt(c),on:!h&&S.cash>=c}]})});
+  for(const k in UD){const d=UD[k];if(d.tab!==tab)continue;if(d.req&&!reqOk(d))continue;const L=S.u[k],n=nfor(d.b,d.g,L,d.m),cost=gsum(d.b,d.g,L,n);
    r.push({id:'u'+k,ic:k,name:d.n+(d.m>1?` · ${L}/${d.m}`:''),desc:d.d(L),b:[{a:'u:'+k,l1:n?(n>1?`Buy ×${n}`:(['clerks','guard'].includes(k)?'Hire':k==='exp'?'Build':'Buy')):(k==='exp'?'Open':'Maxed'),l2:n?'$'+fmt(cost):'',on:n>0&&S.cash>=cost}]})}
  }else if(tab==='decor'){
   r.push({id:'dh',ic:'fr',name:`Store appeal +${appeal()}%`,desc:'Every decoration you own raises all prices, in every store you open.',b:[]});
@@ -849,6 +853,7 @@ function act(a){
   if(k==='l')unlock(i);
   else if(k==='s')shelfTap(i);
   else{const p=S.p[i],n=nfor(P[i].up,1.16,p.l-1,200),c=gsum(P[i].up,1.16,p.l-1,n);if(n&&S.cash>=c){const mi=nextMile(p.l);S.cash-=c;p.l+=n;SH[i].fl=1;sfx.buy();if(mi&&p.l>=mi){toast(P[i].n+' price doubled!');confetti(SH[i].x+48,SH[i].y+10,20)}flt(SH[i].x+48,SH[i].y-4,'Lv '+p.l,'#ffd166')}}}
+ else if(a.startsWith('w:')){const i=+a.slice(2),c=hireCost(i);if(S.p[i]&&S.p[i].l&&!S.w[i]&&S.cash>=c){S.cash-=c;S.w[i]=1;sfx.buy();toast(P[i].n+' worker hired!')}}
  else if(a.startsWith('u:')){const k=a.slice(2),d=UD[k],L=S.u[k],n=nfor(d.b,d.g,L,d.m),c=gsum(d.b,d.g,L,n);if(n&&S.cash>=c){S.cash-=c;S.u[k]+=n;sfx.buy();
   if(k==='regs')toast('New register open!');if(k==='clerks')toast('Clerk hired!');if(k==='guard')toast('Guard on duty!');if(k==='mgr'&&L===0)toast('Manager hired!');if(k==='cam'&&L===0)toast('Cameras installed!');
   if(k==='exp'){fit();toast('The Deluxe wing is open!');shake=.5;vib(90);sfx.claim();camT=maxCam();setTimeout(bigConfetti,300)}}}
@@ -875,8 +880,8 @@ let ordShown=-1;
 function uiOrder(){const o=S.ord,el=$('order');el.classList.toggle('on',!!o);if(!o)return;if(ordShown!==o.i){ordShown=o.i;icon($('oic').getContext('2d'),'p'+o.i)}
  $('ot').textContent=`${o.who}: ${o.n} ${P[o.i].n}`;$('os').textContent=`${o.got}/${o.n} · ${Math.ceil(o.t)}s · pays $${fmt(o.rew)}`;$('of').style.width=(o.got/o.n*100)+'%';
  const s=S.p[o.i].s,take=Math.min(s,o.n-o.got);$('od').disabled=take<=0;$('odl').textContent=take>0?'×'+take:'Restock first'}
-function uiDots(){const can={shelf:false,up:false,staff:false,decor:false,fr:false};S.p.forEach((p,i)=>{if(p.l?S.cash>=gsum(P[i].up,1.16,p.l-1,1):canUnlock(i)&&S.cash>=P[i].u)can.shelf=true});for(const k in UD){const d=UD[k];if(d.req&&!S.u[d.req])continue;if(S.u[k]<d.m&&S.cash>=d.b*d.g**S.u[k])can[d.tab]=true}
- can.decor=D.some(d=>!S.d.own[d.id]&&S.cash>=d.c&&(!d.exp||S.u.exp));can.fr=Math.floor(2*Math.sqrt(S.run/1e6))>0||PK.some(k=>!S.perk[k.id]&&S.stars-S.spent>=k.c);
+function uiDots(){const can={shelf:false,up:false,staff:false,decor:false,fr:false};S.p.forEach((p,i)=>{if(p.l?S.cash>=gsum(P[i].up,1.16,p.l-1,1):canUnlock(i)&&S.cash>=P[i].u)can.shelf=true});for(const k in UD){const d=UD[k];if(d.req&&!reqOk(d))continue;if(S.u[k]<d.m&&S.cash>=d.b*d.g**S.u[k])can[d.tab]=true}
+ if(S.p.some((p,i)=>p.l&&!S.w[i]&&S.cash>=hireCost(i)))can.staff=true;can.decor=D.some(d=>!S.d.own[d.id]&&S.cash>=d.c&&(!d.exp||S.u.exp));can.fr=Math.floor(2*Math.sqrt(S.run/1e6))>0||PK.some(k=>!S.perk[k.id]&&S.stars-S.spent>=k.c);
  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('dot',!!can[b.dataset.t]&&b.dataset.t!==tab))}
 
 /* ---------- style tab ---------- */
@@ -990,13 +995,13 @@ async function addFriend(raw){
 function buildVisit(d){
  const st=d.store||{},v=fresh({});
  v.p=P.map((_,i)=>{const a=Array.isArray(st.p)&&Array.isArray(st.p[i])?st.p[i]:[0,0],l=Math.max(0,Math.min(300,a[0]|0));return{l,s:l?Math.max(0,Math.min(999,a[1]|0)):0}});
- const u=st.u||{},lim={exp:1,regs:2,clerks:3,mgr:10,guard:1,cam:6};for(const k in lim)v.u[k]=Math.max(0,Math.min(lim[k],u[k]|0));
+ const u=st.u||{},lim={exp:1,regs:2,mgr:10,guard:1,cam:6};for(const k in lim)v.u[k]=Math.max(0,Math.min(lim[k],u[k]|0));
  const dd=st.d||{};v.d={f:Math.max(0,Math.min(4,dd.f|0)),w:Math.max(0,Math.min(4,dd.w|0)),own:{f0:1,w0:1}};
  if(Array.isArray(dd.own))for(const id of dd.own)if(D.some(x=>x.id===id))v.d.own[id]=1;
  v.cust=cleanCust(st.cust);v.perk={};v.pname=String(d.name||'Shopper').slice(0,16);v.lvl=d.lvl|0;
  v.ents=[];const ww=v.u.exp?720:360;
  for(let i=0;i<(v.u.exp?12:7);i++){const x=30+Math.random()*(ww-60);v.ents.push({id:i,k:'c',tv:null,r:null,x,x0:x,dx:Math.random()<.5?1:-1,y:[126,222,300,420][i%4],items:[],look:look('c'),mv:true,ph:Math.random()*6,mood:null,st:'idle',stun:0,hp:1})}
- v.clerks=[];for(let j=0;j<v.u.clerks;j++)v.clerks.push({x:70+j*60,y:128,ln:0,path:[],spd:0,st:'home',ph:j,i:null,mv:false,look:{sh:'#ffffff',pa:'#3c4f76',sk:pick(SKIN),hr:pick(HAIR)}});
+ v.w=P.map((_,i)=>Array.isArray(st.w)&&st.w[i]&&v.p[i].l?1:0);v.clerks=[];v.w.forEach((h,i)=>{if(h){const sh=SH[i];v.clerks.push({sh:i,x:sh.x+14,y:sh.ay+4,ln:0,path:[],spd:0,st:'idle',ph:i,i:null,mv:false,look:{sh:'#ffffff',pa:'#3c4f76',sk:pick(SKIN),hr:pick(HAIR)}})}});
  return v;
 }
 function visitStore(id){
