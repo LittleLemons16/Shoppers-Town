@@ -261,7 +261,7 @@ function genCode(){const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let c='';for(let i=
 function fresh(k){k=k||{};const pk=k.perk||{};
  const s={cash:25+(pk.cash?2500:0),p:P.map((_,i)=>({l:i?0:1,s:i?0:8})),u:{ads:0,scan:0,bask:0,tags:0,line:0,regs:0,exp:pk.permit?1:0,clerks:0,hustle:0,mgr:0,guard:0,train:0,cam:0},rep:3,run:0,rate:0,w:P.map((_,i)=>(i===0&&pk.clerk)||(Array.isArray(k.w)&&k.w[i])?1:0),
   stars:k.stars||0,spent:k.spent||0,perk:pk,fr:k.fr||0,st:Object.assign({sold:0,earned:0,caught:0,escaped:0,restock:0,taps:0,boss:0,orders:0,frenzy:0,combo:0},k.st||{}),
-  ach:k.ach||{},col:k.col||{},d:k.d||{f:0,w:0,own:{f0:1,w0:1}},cust:cleanCust(k.cust),name:(typeof k.name==='string'&&k.name)?k.name.slice(0,16):'Shopper '+(1000+(Math.random()*9000|0)),code:(typeof k.code==='string'&&k.code)?k.code:genCode(),friends:Array.isArray(k.friends)?k.friends.filter(x=>typeof x==='string').slice(0,60):[],q:k.q||0,mute:!!k.mute,music:k.music!==false,gift:k.gift||'',streak:k.streak||0,seen:!!k.seen,ord:null,last:Date.now(),cl:k.cl|0};
+  ach:k.ach||{},col:k.col||{},d:k.d||{f:0,w:0,own:{f0:1,w0:1}},cust:cleanCust(k.cust),name:(typeof k.name==='string'&&k.name)?k.name.slice(0,16):'Shopper '+(1000+(Math.random()*9000|0)),code:(typeof k.code==='string'&&k.code)?k.code:genCode(),friends:Array.isArray(k.friends)?k.friends.filter(x=>typeof x==='string').slice(0,60):[],ign:Array.isArray(k.ign)?k.ign.filter(x=>typeof x==='string').slice(0,100):[],q:k.q||0,mute:!!k.mute,music:k.music!==false,gift:k.gift||'',streak:k.streak||0,seen:!!k.seen,ord:null,last:Date.now(),cl:k.cl|0};
  s.ty=STY[k.ty|0]?k.ty|0:0;s.sl=cleanSl(k.sl,s.ty);s.cur=Math.max(0,Math.min(s.sl.length-1,k.cur|0));s.sl[s.cur].ty=s.ty;s.nid=Math.max(k.nid|0,s.sl.reduce((m,x)=>Math.max(m,x.id),0)+1);s.o=cleanO(k.o,s.sl,s.cur);
  if(pk.bread)s.p[1]={l:1,s:8};
  return s}
@@ -289,7 +289,7 @@ async function cloudInit(localT){
  }
 }
 function storeSnap(){return{ty:S.ty|0,w:S.w.map(x=>x?1:0),p:S.p.map(x=>[x.l,x.s]),u:{exp:S.u.exp,regs:S.u.regs,mgr:S.u.mgr,guard:S.u.guard,cam:S.u.cam},d:{f:S.d.f,w:S.d.w,own:Object.keys(S.d.own)},cust:S.cust}}
-function profile(){return{name:S.name,code:S.code,lvl:level(),stars:S.stars,fr:S.fr,sold:Math.floor(S.st.sold),caught:S.st.caught|0,badges:achN(),rare:colN(),sn:cu().sn||'Shoppers Town',store:storeSnap(),t:Date.now()}}
+function profile(){return{fl:S.friends.slice(0,60),name:S.name,code:S.code,lvl:level(),stars:S.stars,fr:S.fr,sold:Math.floor(S.st.sold),caught:S.st.caught|0,badges:achN(),rare:colN(),sn:cu().sn||'Shoppers Town',store:storeSnap(),t:Date.now()}}
 function pubPush(){if(!pdoc||pubErr)return;const p=profile(),j=JSON.stringify(Object.assign({},p,{t:0}));if(j===lastPub)return;lastPub=j;try{pdoc.set(p).catch(e=>{lastPub='';if(e&&e.code==='invalid_argument')pubErr=true})}catch(e){lastPub=''}}
 setInterval(cloudPush,15000);setInterval(pubPush,20000);
 
@@ -338,8 +338,8 @@ function fsDoc(path){return{path,
  async set(o){await fsReq('PATCH','/'+path,{fields:fsF(o)})}}}
 const fbDB={
  doc:p=>fsDoc(p.replace(/^players\//,'profiles/')),
- collection:c=>({where:(f,op,val)=>({limit:()=>({async get(){
-  const j=await fsReq('POST',':runQuery',{structuredQuery:{from:[{collectionId:c==='players'?'profiles':c}],where:{fieldFilter:{field:{fieldPath:f},op:'EQUAL',value:{stringValue:String(val)}}},limit:1}});
+ collection:c=>({where:(f,op,val)=>({limit:n=>({async get(){
+  const j=await fsReq('POST',':runQuery',{structuredQuery:{from:[{collectionId:c==='players'?'profiles':c}],where:{fieldFilter:{field:{fieldPath:f},op:op==='array-contains'?'ARRAY_CONTAINS':'EQUAL',value:{stringValue:String(val)}}},limit:n||1}});
   const docs=(j||[]).filter(x=>x.document).map(x=>({id:x.document.name.split('/').pop(),data:()=>fsDec({mapValue:{fields:x.document.fields||{}}})}));
   return{empty:!docs.length,docs}}})})})};
 function lowProgress(s){return !(s.st&&s.st.sold>=5)&&!(s.stars>0)&&!(s.run>=60)}
@@ -431,11 +431,12 @@ function switchStore(i){
  const t=load(Object.assign({},b,{ty:S.sl[i].ty}));
  for(const k of BK)S[k]=t[k];S.cur=i;
  newWorld();toast('Welcome to your '+STY[S.ty].n+'!');sfx.claim()}
+function storeCost(){return 1e6*25**(S.sl.length-1)}
 function starGain(){return Math.max(0,Math.floor(2*Math.sqrt(S.run/1e6))-S.cl)}
 function collectStars(){const g=starGain();if(g<1)return;S.stars+=g;S.cl+=g;calcPM();save();toast('+'+g+' star'+(g>1?'s':'')+'!');sfx.claim();bigConfetti()}
 function openStore(ty){
- if(!STY[ty]||S.sl.some(x=>x.ty===ty)||S.run<1e6)return;
- const g=starGain();S.stars+=g;S.cl+=g;
+ if(!STY[ty]||S.sl.some(x=>x.ty===ty)||S.cash<storeCost())return;
+ S.cash-=storeCost();const g=starGain();S.stars+=g;S.cl+=g;
  idleCredit();S.o[S.sl[S.cur].id]=bundle();
  const k=fresh({perk:S.perk,ty});
  for(const f of BK)S[f]=k[f];
@@ -989,7 +990,7 @@ function rows(){
   r.push({id:'fs',ic:'star',name:`Franchise stars: ${free} unspent`,desc:`Each unspent star adds 10% to every price. ${S.spent} spent on perks. This store has earned $${fmt(S.run)}.`,b:[]});
   S.sl.forEach((x,i)=>{const t=STY[x.ty],here=i===S.cur,bb=here?S:S.o[x.id]||{};r.push({id:'s'+x.id,ic:'e:'+t.em,name:t.n+(here?' (you are here)':''),desc:`$${fmt(+bb.cash||0)} cash · $${fmt(+bb.run||0)} earned${here?'':' · earns a little while you are away'}`,b:[{a:'sw:'+i,l1:here?'Here':'Go',l2:'',on:!here}]})});
   r.push({id:'fc',ic:'star',name:'Collect stars',desc:gain?`Claim ${gain} star${gain>1?'s':''} for what this store has earned. The store keeps going.`:`Next star when this store has earned $${fmt(1e6*((S.cl+1)/2)**2)}.`,b:[{a:'cs',l1:'Collect',l2:'+'+gain+' ★',on:gain>0}]});
-  for(let ty=0;ty<STY.length;ty++){if(S.sl.some(x=>x.ty===ty))continue;const t=STY[ty],ok=S.run>=1e6;r.push({id:'n'+ty,ic:'e:'+t.em,name:'Open a '+t.n,desc:ok?`${t.b} Keeps this store and collects ${gain} star${gain===1?'':'s'}.`:`${t.b} Earn $1M in this store first. $${fmt(Math.max(0,1e6-S.run))} to go.`,b:[{a:'os:'+ty,l1:conf==='os:'+ty?'Tap again':'Open',l2:'',on:ok}]})}
+  for(let ty=0;ty<STY.length;ty++){if(S.sl.some(x=>x.ty===ty))continue;const t=STY[ty],cost=storeCost(),ok=S.cash>=cost;r.push({id:'n'+ty,ic:'e:'+t.em,name:'Open a '+t.n,desc:ok?`${t.b} Costs $${fmt(cost)} from this store. Keeps this store and collects ${gain} star${gain===1?'':'s'}.`:`${t.b} Costs $${fmt(cost)}. You have $${fmt(S.cash)}. Each new store costs 25 times more.`,b:[{a:'os:'+ty,l1:conf==='os:'+ty?'Tap again':'Open',l2:'$'+fmt(cost),on:ok}]})}
   for(const k of PK){const own=!!S.perk[k.id];r.push({id:'k'+k.id,ic:'k',name:k.n,desc:k.d,b:[{a:'k:'+k.id,l1:own?'Owned':'Buy',l2:own?'':k.c+' ★',on:!own&&free>=k.c}]})}
   r.push({id:'st',ic:'stats',name:'Your stats',desc:`${fmt(S.st.sold)} items sold · ${fmt(S.st.caught)} thieves caught · ${fmt(S.st.boss)} bosses · ${fmt(S.st.escaped)} got away · ${fmt(S.st.orders)} orders · $${fmt(S.st.earned)} earned · ${S.sl.length} store${S.sl.length>1?'s':''}`,b:[]});
   r.push({id:'wp',ic:'wipe',name:'Start over',desc:'Erase all progress, stars included',b:[{a:'wipe',l1:conf==='wipe'?'Tap again':'Erase',l2:'',on:true,cls:'alt'}]});
@@ -1075,12 +1076,12 @@ let ordShown=-1;
 function uiOrder(){const o=S.ord,el=$('order');el.classList.toggle('on',!!o);if(!o)return;if(ordShown!==o.i){ordShown=o.i;icon($('oic').getContext('2d'),'p'+o.i)}
  $('ot').textContent=`${o.who}: ${o.n} ${P[o.i].n}`;$('os').textContent=`${o.got}/${o.n} · ${Math.ceil(o.t)}s · pays $${fmt(o.rew)}`;$('of').style.width=(o.got/o.n*100)+'%';
  const s=S.p[o.i].s,take=Math.min(s,o.n-o.got);$('od').disabled=take<=0;$('odl').textContent=take>0?'×'+take:'Restock first'}
-function uiDots(){const can={shelf:false,up:false,staff:false,decor:false,fr:false};S.p.forEach((p,i)=>{if(p.l?S.cash>=gsum(P[i].up,1.16,p.l-1,1):canUnlock(i)&&S.cash>=P[i].u)can.shelf=true});for(const k in UD){const d=UD[k];if(d.req&&!reqOk(d))continue;if(S.u[k]<d.m&&S.cash>=d.b*d.g**S.u[k])can[d.tab]=true}
- if(S.p.some((p,i)=>p.l&&!S.w[i]&&S.cash>=hireCost(i)))can.staff=true;can.decor=D.some(d=>!S.d.own[d.id]&&S.cash>=d.c&&(!d.exp||S.u.exp));can.fr=starGain()>0||PK.some(k=>!S.perk[k.id]&&S.stars-S.spent>=k.c);
+function uiDots(){const can={shelf:false,up:false,staff:false,decor:false,fr:false,friends:false};S.p.forEach((p,i)=>{if(p.l?S.cash>=gsum(P[i].up,1.16,p.l-1,1):canUnlock(i)&&S.cash>=P[i].u)can.shelf=true});for(const k in UD){const d=UD[k];if(d.req&&!reqOk(d))continue;if(S.u[k]<d.m&&S.cash>=d.b*d.g**S.u[k])can[d.tab]=true}
+ if(S.p.some((p,i)=>p.l&&!S.w[i]&&S.cash>=hireCost(i)))can.staff=true;can.decor=D.some(d=>!S.d.own[d.id]&&S.cash>=d.c&&(!d.exp||S.u.exp));can.friends=reqs.length>0;can.fr=starGain()>0||PK.some(k=>!S.perk[k.id]&&S.stars-S.spent>=k.c);
  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('dot',!!can[b.dataset.t]&&b.dataset.t!==tab))}
 
 /* ---------- style tab ---------- */
-const CK=[['fa','Floor color',()=>fc().a],['fb','Floor pattern color',()=>fc().b],['wc','Walls',()=>wc().w],['aa','Awning stripe 1',()=>wc().a[0]],['ab','Awning stripe 2',()=>wc().a[1]],['shc','Shelves',()=>shk()[0]],['cc','Checkout counters',()=>cu().cc||'#2a9d8f'],['tc','Price tags',()=>cu().tc||'#ffd166'],['uc','Staff uniforms',()=>cu().uc||'#2a9d8f'],['sp','Sign plaque',()=>cu().sp||'#fff7ec'],['sc','Sign text',()=>cu().sc||wc().w],['rc','Rug',()=>cu().rc||'#e63946']];
+const CK=[['fa','Floor color',()=>fc().a],['fb','Floor pattern color',()=>fc().b],['wc','Walls',()=>wc().w],['aa','Awning stripe 1',()=>wc().a[0]],['ab','Awning stripe 2',()=>wc().a[1]],['shc','Shelves',()=>shk()[0]],['cc','Checkout counters',()=>cu().cc||'#2a9d8f'],['tc','Price tags',()=>cu().tc||'#ffd166'],['uc','Staff uniforms',()=>cu().uc||'#2a9d8f'],['sp','Sign plaque',()=>cu().sp||(th()&&th().sp)||'#fff7ec'],['sc','Sign text',()=>cu().sc||(th()&&th().sc)||wc().w],['rc','Rug',()=>cu().rc||'#e63946']];
 const PRE=[
  {n:'Mint fresh',fa:'#e3f5ec',fb:'#cdebdc',fp:'tile',wc:'#1f8a8a',aa:'#ffffff',ab:'#2ec4b6',shc:'#7a5a3a',cc:'#2ec4b6',tc:'#fff3b0',uc:'#1f8a8a',sp:'#ffffff',sc:'#17706f',rc:'#2ec4b6'},
  {n:'Candy shop',fa:'#fff0f6',fb:'#ffc2dd',fp:'tile',wc:'#ff6fa5',aa:'#ffffff',ab:'#ff6fa5',shc:'#e684b4',cc:'#7ad0ff',tc:'#ffffff',uc:'#ff6fa5',sp:'#ffffff',sc:'#d6336c',rc:'#ff6fa5'},
@@ -1125,7 +1126,9 @@ list.addEventListener('click',ev=>{
   else if(f==='fp')acctReset();
   else if(f==='lo')acctOut();
   else if(f==='visit')visitStore(t.dataset.id);
-  else if(f==='del'){S.friends=S.friends.filter(x=>x!==t.dataset.id);save();paintFriends()}}
+  else if(f==='acc'){const id=t.dataset.id;if(!S.friends.includes(id)&&S.friends.length<60)S.friends.push(id);const q=reqs.find(r=>r.id===id);if(q)fdata[id]=q.d;reqs=reqs.filter(r=>r.id!==id);save();pubPush();paintFriends();loadFriends();sfx.claim();toast('You are now friends!')}
+  else if(f==='ign'){const id=t.dataset.id;if(!S.ign.includes(id))S.ign.push(id);reqs=reqs.filter(r=>r.id!==id);save();paintFriends()}
+  else if(f==='del'){const id=t.dataset.id;S.friends=S.friends.filter(x=>x!==id);if(!S.ign.includes(id))S.ign.push(id);save();pubPush();paintFriends()}}
 });
 list.addEventListener('input',ev=>{const t=ev.target;
  if(t.dataset.c){S.cust[t.dataset.c]=t.value;save()}
@@ -1151,7 +1154,7 @@ function renderFriends(){
  <div class="fld"><label for="pn">Your name</label><input id="pn" maxlength="16" autocomplete="off"></div>
  <div class="row"><div class="tx"><b>Your friend code</b><span id="fcode" style="font:700 26px Fredoka,sans-serif;letter-spacing:3px;color:var(--ink)"></span></div><div class="bt"><button data-f="copy">Copy code</button></div></div>
  <div class="fld"><label for="fc">Add a friend</label><div class="inl"><input id="fc" maxlength="8" placeholder="Friend code" autocapitalize="characters" autocomplete="off" spellcheck="false"><button data-f="add">Add</button></div><div id="fmsg" class="hint"></div></div>
- <div id="fnote" class="hint"></div><h3>Friends</h3><div id="fl"></div>
+ <div id="fnote" class="hint"></div><div id="freq"></div><h3>Friends</h3><div id="fl"></div>
  <h3>Your account</h3><div id="acct"></div>
  <h3>Save code</h3><div class="chips"><button class="act" data-f="sc">Copy my save code</button></div>
  <div class="fld" style="margin-top:10px"><label for="lc">Move progress here</label><textarea id="lc" placeholder="Paste a save code from another device" spellcheck="false" autocomplete="off"></textarea><div class="inl" style="margin-top:6px"><button data-f="ld">Load code</button></div><div id="amsg" class="hint"></div></div>`;
@@ -1160,7 +1163,29 @@ function renderFriends(){
  $('fnote').textContent=!DB?'Log in or create an account below to add friends.':pubErr?'Your store is hidden from friends because the database refused it.':'';
 }
 function avatar(id){let h=0;for(const ch of id)h=(h*31+ch.charCodeAt(0))>>>0;const c=document.createElement('canvas');c.width=88;c.height=88;c.className='ic';const g=c.getContext('2d');g.setTransform(2,0,0,2,0,0);person(g,22,41,{k:'c',sh:SHIRT[h%SHIRT.length],pa:PANTS[(h>>3)%PANTS.length],sk:SKIN[(h>>5)%SKIN.length],hr:HAIR[(h>>7)%HAIR.length],mood:'happy'},0);return c}
+let reqs=[],reqSeen={};
+function paintReqs(){
+ const el=$('freq');if(!el)return;el.textContent='';if(!reqs.length)return;
+ const h=document.createElement('h3');h.textContent='Friend requests';el.appendChild(h);
+ for(const q of reqs){const row=document.createElement('div');row.className='row';row.appendChild(avatar(q.id));
+  const tx=document.createElement('div');tx.className='tx';const b=document.createElement('b'),sp=document.createElement('span');
+  b.textContent=String(q.d.name||'Shopper').slice(0,16);sp.textContent=`Lv ${q.d.lvl|0} · wants to be your friend`;tx.append(b,sp);row.appendChild(tx);
+  const bt=document.createElement('div');bt.className='bt';
+  const a=document.createElement('button');a.dataset.f='acc';a.dataset.id=q.id;a.textContent='Accept';
+  const x=document.createElement('button');x.dataset.f='ign';x.dataset.id=q.id;x.className='alt';x.textContent='Ignore';
+  bt.append(a,x);row.appendChild(bt);el.appendChild(row)}
+}
+async function checkReqs(){
+ if(!DB||!MYID)return;
+ try{const q=await DB.collection('players').where('fl','array-contains',MYID).limit(30).get();
+  reqs=q.docs.filter(d=>d.id!==MYID&&!S.friends.includes(d.id)&&!S.ign.includes(d.id)).map(d=>({id:d.id,d:d.data()}));
+  const fresh2=reqs.filter(r=>!reqSeen[r.id]);
+  if(fresh2.length){fresh2.forEach(r=>reqSeen[r.id]=1);toast(String(fresh2[0].d.name||'Someone').slice(0,16)+' wants to be your friend!');sfx.claim()}
+  if(tab==='friends')paintReqs()}catch(e){}
+}
+setInterval(checkReqs,40000);
 function paintFriends(){
+ paintReqs();
  const el=$('fl');if(!el)return;el.textContent='';
  if(!S.friends.length){const p=document.createElement('p');p.className='hint';p.textContent="No friends yet. Send your code to a friend, or type theirs above.";el.appendChild(p);return}
  for(const id of S.friends){const d=fdata[id],row=document.createElement('div');row.className='row';row.appendChild(avatar(id));
@@ -1176,6 +1201,7 @@ async function loadFriends(){
  if(!DB)return;
  await Promise.all(S.friends.map(async id=>{try{const s=await DB.doc('players/'+id).get();fdata[id]=s.exists?s.data():null}catch(e){if(fdata[id]===undefined)fdata[id]=null}}));
  if(tab==='friends')paintFriends();
+ checkReqs();
 }
 async function addFriend(raw){
  const code=String(raw||'').trim().toUpperCase();
@@ -1187,7 +1213,7 @@ async function addFriend(raw){
   if(q.empty){fmsg('No player has that code yet');return}
   const d=q.docs[0];if(d.id===MYID){fmsg('That is your own code');return}
   if(S.friends.includes(d.id)){fmsg('Already your friend');return}
-  S.friends.push(d.id);fdata[d.id]=d.data();save();paintFriends();$('fc').value='';fmsg('Added '+String(d.data().name||'friend').slice(0,16)+'!');sfx.claim()}
+  S.friends.push(d.id);S.ign=S.ign.filter(x=>x!==d.id);fdata[d.id]=d.data();save();pubPush();paintFriends();$('fc').value='';fmsg('Added '+String(d.data().name||'friend').slice(0,16)+'!');sfx.claim()}
  catch(e){fmsg('Could not reach the friend list. Try again.')}
 }
 function buildVisit(d){
@@ -1221,7 +1247,7 @@ addEventListener('click',()=>{if(!autoFull){autoFull=true;goFull()}},true);
 addEventListener('touchend',()=>{if(!autoFull){autoFull=true;goFull()}},true);
 
 /* ---------- auto update for the installed / website version ---------- */
-const BUILD='20261217033948';
+const BUILD='20261217034457';
 let updV='';
 function showUpd(v){
  if(updV===v)return;updV=v;
