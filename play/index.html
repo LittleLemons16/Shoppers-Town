@@ -1196,7 +1196,7 @@ function renderFriends(){
  $('pn').value=S.name;$('fcode').textContent=S.code;$('fmeta').textContent=`Level ${level()} · ${S.stars} stars · ${fmt(S.st.sold)} items sold`;
  $('fnote').textContent=!DB?'Log in or create an account below to add friends.':pubErr?'Your store is hidden from friends because the database refused it.':'';
 }
-function avatar(id){let h=0;for(const ch of id)h=(h*31+ch.charCodeAt(0))>>>0;const c=document.createElement('canvas');c.width=88;c.height=88;c.className='ic';const g=c.getContext('2d');g.setTransform(2,0,0,2,0,0);person(g,22,41,{k:'c',sh:SHIRT[h%SHIRT.length],pa:PANTS[(h>>3)%PANTS.length],sk:SKIN[(h>>5)%SKIN.length],hr:HAIR[(h>>7)%HAIR.length],mood:'happy'},0);return c}
+function avatar(id){let h=0;for(const ch of id)h=(h*31+ch.charCodeAt(0))>>>0;const c=document.createElement('canvas');c.width=88;c.height=88;c.className='ic';const g=c.getContext('2d');g.setTransform(2,0,0,2,0,0);person(g,22,41,{k:'c',sh:SHIRT[h%SHIRT.length],pa:PANTS[(h>>>3)%PANTS.length],sk:SKIN[(h>>>5)%SKIN.length],hr:HAIR[(h>>>7)%HAIR.length],mood:'happy'},0);return c}
 let reqs=[],reqSeen={};
 function paintReqs(){
  const el=$('freq');if(!el)return;el.textContent='';if(!reqs.length)return;
@@ -1281,7 +1281,7 @@ addEventListener('click',()=>{if(!autoFull){autoFull=true;goFull()}},true);
 addEventListener('touchend',()=>{if(!autoFull){autoFull=true;goFull()}},true);
 
 /* ---------- auto update for the installed / website version ---------- */
-const BUILD='20261217221757';
+const BUILD='20261217222841';
 let updV='';
 function showUpd(v){
  if(updV===v)return;updV=v;
