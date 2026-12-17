@@ -1016,6 +1016,8 @@ cv.addEventListener('pointerup',ev=>{if(dragProp){dragProp=null;save()}if(pd&&!p
 cv.addEventListener('pointercancel',()=>{pd=null});
 function tapThief(x,y){let best=null,bd=30;for(const e of ents)if(e.k==='t'&&e.st!=='got'){const big=e.tv==='b',d=Math.hypot(e.x-x,e.y-(big?22:16)-y);if(d<(big?40:bd)&&d<bd+10){bd=d;best=e}}if(best){hitThief(best,'tap');return true}return false}
 function tap(x,y){
+ if(!V)for(const q of petsE){if(Math.abs(x-q.x)<20&&y>q.y-34&&y<q.y+8){const n=performance.now(),ok=!q.cd||n>q.cd;q.w=Math.max(q.w,2.2);q.tx=q.x;q.ty=q.y;q.mode='sit';q.bl=-.1;flt(q.x,q.y-40,'💗','#ff8fa3',true);parts.push({x:q.x,y:q.y-26,vx:-20,vy:-60,t:0,k:'star'},{x:q.x,y:q.y-26,vx:20,vy:-70,t:0,k:'star'});sfx.tick();vib(15);
+  if(ok){q.cd=n+6000;const a=Math.max(3,price(topU())*1.5);earn(a);coins(q.x,q.y-24,4);flt(q.x,q.y-56,'Pet tip +$'+fmt(a),'#ffe08a');sfx.coin()}return}}
  if(frenzy>0&&y>300&&x<300){const b=Math.max(1,price(topU())*.4+S.rate*.15);earn(b);frzN++;frzSum+=b;sfx.tick();coins(x,y,2);flt(x,y-14,'+$'+fmt(b),'#ffd166');return}
  for(const e of ents)if(e.r&&!e.col&&e.st!=='got'&&Math.hypot(e.x-x,e.y-18-y)<24){e.col=1;const first=!S.col[e.r];S.col[e.r]=(S.col[e.r]||0)+1;const a=Math.max(5,price(topU())*3);earn(a);flt(e.x,e.y-50,(first?'New: ':'')+RARE[e.r].n+' +$'+fmt(a),'#ffe08a',true);confetti(e.x,e.y-30,first?24:10);sfx.claim();if(first)toast('Collection: '+RARE[e.r].n+'!');return}
  for(const e of ents)if(e.k==='v'&&!e.tip&&Math.hypot(e.x-x,e.y-18-y)<22){e.tip=1;const a=Math.max(5,price(topU())*2);earn(a);flt(e.x,e.y-48,'VIP tip +$'+fmt(a),'#e9c6ff',true);coins(e.x,e.y-30,6);sfx.coin();return}
@@ -1532,7 +1534,7 @@ addEventListener('click',()=>{if(!autoFull){autoFull=true;goFull()}},true);
 addEventListener('touchend',()=>{if(!autoFull){autoFull=true;goFull()}},true);
 
 /* ---------- auto update for the installed / website version ---------- */
-const BUILD='20261217231316';
+const BUILD='20261217231709';
 let updV='';
 function showUpd(v){
  if(updV===v)return;updV=v;
