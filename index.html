@@ -93,6 +93,7 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 .fld{margin:0 0 10px}.fld>label{display:block;font:600 14px Fredoka,sans-serif;margin:0 2px 4px}
 .fld input,.inl input{width:100%;min-height:44px;border:2px solid var(--off);border-radius:12px;padding:0 12px;font:700 16px Nunito,sans-serif;background:var(--panel);color:var(--ink);user-select:text;-webkit-user-select:text}
 .inl{display:flex;gap:8px}.inl button{min-height:44px;min-width:84px;border:0;border-radius:12px;background:var(--yel);color:#2a1a22;font:800 15px Nunito,sans-serif;box-shadow:0 3px 0 #d9a633}
+.fld textarea{width:100%;min-height:76px;border:2px solid var(--off);border-radius:12px;padding:8px 12px;font:600 14px Nunito,sans-serif;background:var(--panel);color:var(--ink);resize:vertical;user-select:text;-webkit-user-select:text}
 .hint{font-size:13px;font-weight:700;color:var(--mute);margin:4px 2px;min-height:18px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips button,.sty .act{min-height:44px;padding:0 12px;border:0;border-radius:12px;background:var(--panel);color:var(--ink);font:700 14px Nunito,sans-serif}
@@ -909,6 +910,8 @@ list.addEventListener('click',ev=>{
   else if(f==='rc'){resetColors();paintStyle();save()}
   else if(f==='copy'){try{navigator.clipboard.writeText(S.code).then(()=>fmsg('Code copied')).catch(()=>fmsg('Your code: '+S.code))}catch(e){fmsg('Your code: '+S.code)}}
   else if(f==='add')addFriend($('fc').value);
+  else if(f==='sc'){const c=exportCode();try{navigator.clipboard.writeText(c).then(()=>amsg('Save code copied. Paste it on your other device.')).catch(()=>{$('lc').value=c;$('lc').select();amsg('Select all and copy the code above.')})}catch(e){$('lc').value=c;amsg('Copy the code above.')}}
+  else if(f==='ld')importCode($('lc').value);
   else if(f==='visit')visitStore(t.dataset.id);
   else if(f==='del'){S.friends=S.friends.filter(x=>x!==t.dataset.id);save();paintFriends()}}
 });
@@ -921,13 +924,27 @@ list.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='fc')ad
 
 /* ---------- friends ---------- */
 const fdata={};let fT=0;
+function amsg(m){const e=$('amsg');if(e)e.textContent=m}
+function exportCode(){save();return 'ST1:'+btoa(unescape(encodeURIComponent(JSON.stringify(S))))}
+let ldArm=0;
+function importCode(raw){
+ const c=String(raw||'').trim();if(!c.startsWith('ST1:')){amsg('That does not look like a save code');return}
+ let o;try{o=JSON.parse(decodeURIComponent(escape(atob(c.slice(4)))));if(!o||typeof o!=='object'||!Array.isArray(o.p))throw 0}catch(e){amsg('That save code is damaged. Copy it again.');return}
+ if(!ldArm||Date.now()-ldArm>6000){ldArm=Date.now();amsg('This replaces your current progress. Tap Load code again to confirm.');return}
+ ldArm=0;S=load(o);S.seen=true;ents=[];queue=[];clerks=[];R.forEach(r=>r.c=null);camT=camX=0;calcPM();fit();uiSnd();uiHud();uiQuest();save();cloudPush();pubPush();sfx.claim();bigConfetti();toast('Progress loaded!');renderFriends();paintFriends();
+}
 function fmsg(m){const e=$('fmsg');if(e)e.textContent=m}
 function renderFriends(){
  list.innerHTML=`<div class="row"><div class="tx"><b>Your profile</b><span id="fmeta"></span></div></div>
  <div class="fld"><label for="pn">Your name</label><input id="pn" maxlength="16" autocomplete="off"></div>
  <div class="row"><div class="tx"><b>Your friend code</b><span id="fcode" style="font:700 26px Fredoka,sans-serif;letter-spacing:3px;color:var(--ink)"></span></div><div class="bt"><button data-f="copy">Copy code</button></div></div>
  <div class="fld"><label for="fc">Add a friend</label><div class="inl"><input id="fc" maxlength="8" placeholder="Friend code" autocapitalize="characters" autocomplete="off" spellcheck="false"><button data-f="add">Add</button></div><div id="fmsg" class="hint"></div></div>
- <div id="fnote" class="hint"></div><h3>Friends</h3><div id="fl"></div>`;
+ <div id="fnote" class="hint"></div><h3>Friends</h3><div id="fl"></div>
+ <h3>Account and save code</h3><div class="row"><div class="tx"><b id="astat"></b><span id="adesc"></span></div></div>
+ <div class="chips"><button class="act" data-f="sc">Copy my save code</button></div>
+ <div class="fld" style="margin-top:10px"><label for="lc">Move progress here</label><textarea id="lc" placeholder="Paste a save code from another device" spellcheck="false" autocomplete="off"></textarea><div class="inl" style="margin-top:6px"><button data-f="ld">Load code</button></div><div id="amsg" class="hint"></div></div>`;
+ $('astat').textContent=cdoc?'Signed in: cloud save is on':'Saving in this browser only';
+ $('adesc').textContent=cdoc?'Your progress follows your account on any device.':'Sign in to Claude with Contributor access for cloud saves. Or move progress with a save code.';
  $('pn').value=S.name;$('fcode').textContent=S.code;$('fmeta').textContent=`Level ${level()} · ${S.stars} stars · ${fmt(S.st.sold)} items sold`;
  $('fnote').textContent=!window.claude?'Friends need the shared game link.':pubErr?'Your store is hidden from friends. Ask the game owner for Contributor access.':'';
 }
