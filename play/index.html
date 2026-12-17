@@ -245,8 +245,9 @@ let V=null,editMode=false,dragProp=null,DB=null,MYID=null,pdoc=null,lastPub='',p
 function load(sv){const s=fresh(sv||{});if(sv){for(const k of['cash','rep','run','rate','last'])if(typeof sv[k]==='number')s[k]=sv[k];if(Array.isArray(sv.p))sv.p.forEach((p,i)=>{if(s.p[i]&&p)s.p[i]={l:p.l|0,s:p.s|0}});if(sv.u)for(const k in s.u)if(k in sv.u)s.u[k]=sv.u[k]|0;if(!Array.isArray(sv.w)&&sv.u&&sv.u.clerks){let n=sv.u.clerks|0;s.p.forEach((p,i)=>{if(n>0&&p.l){s.w[i]=1;n--}})}s.u.clerks=0;if(sv.ord&&typeof sv.ord.i==='number')s.ord=sv.ord;if(s.p.slice(6).some(p=>p.l))s.u.exp=1}return s}
 let cdoc=null,dirty=false;
 function save(){S.last=Date.now();dirty=true;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-function cloudPush(){if(!cdoc||!dirty)return;dirty=false;try{cdoc.set({json:JSON.stringify(S),t:S.last}).catch(()=>{dirty=true})}catch(e){dirty=true}}
+function cloudPush(){if(!cdoc||!dirty)return Promise.resolve();dirty=false;try{return Promise.resolve(cdoc.set({json:JSON.stringify(S),t:S.last})).catch(()=>{dirty=true})}catch(e){dirty=true;return Promise.resolve()}}
 async function cloudInit(localT){
+ if(fbU)return;
  for(let n=0;n<4;n++){
   try{
    const c=window.claude;if(!c||!c.use)return;
@@ -254,7 +255,7 @@ async function cloudInit(localT){
    const id=await u.id();MYID=id;DB=db;pdoc=db.doc('players/'+id);setTimeout(pubPush,2500);const d=db.doc('data/users/'+id+'/save'),snap=await d.get();
    if(snap.metadata&&snap.metadata.fromCache&&!snap.exists){await new Promise(r=>setTimeout(r,4000));continue}
    if(snap.exists){const v=snap.data();
-    if(v&&typeof v.json==='string'&&v.t>localT+1500){
+    if(v&&typeof v.json==='string'&&(v.t>localT+1500||(lowProgress(S)&&v.t>0))){
      const cs=JSON.parse(v.json);S=load(cs);S.last=v.t;ents=[];queue=[];clerks=[];R.forEach(r=>r.c=null);camT=camX=0;calcPM();fit();uiSnd();uiHud();uiQuest();tabTo('shelf');
      try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
      toast('Progress loaded from your account');cdoc=d;return}}
@@ -266,6 +267,122 @@ function storeSnap(){return{w:S.w.map(x=>x?1:0),p:S.p.map(x=>[x.l,x.s]),u:{exp:S
 function profile(){return{name:S.name,code:S.code,lvl:level(),stars:S.stars,fr:S.fr,sold:Math.floor(S.st.sold),caught:S.st.caught|0,badges:achN(),rare:colN(),sn:cu().sn||'Shoppers Town',store:storeSnap(),t:Date.now()}}
 function pubPush(){if(!pdoc||pubErr)return;const p=profile(),j=JSON.stringify(Object.assign({},p,{t:0}));if(j===lastPub)return;lastPub=j;try{pdoc.set(p).catch(e=>{lastPub='';if(e&&e.code==='invalid_argument')pubErr=true})}catch(e){lastPub=''}}
 setInterval(cloudPush,15000);setInterval(pubPush,20000);
+
+/* ---------- Firebase account: one login for every version of the game ---------- */
+const FB={key:'AIzaSyBEDgdnO5vn72-a70sMiL20MIwKYZrfl58',pid:'shoppers-town-c3ebe',AK:'shoppersTown.auth'};
+let fbU=null;
+function fbLoadAuth(){try{const a=JSON.parse(localStorage.getItem(FB.AK)||'null');return a&&a.uid&&a.refresh?{uid:a.uid,email:a.email||'',idToken:'',refresh:a.refresh,exp:0}:null}catch(e){return null}}
+function fbStoreAuth(){try{if(fbU)localStorage.setItem(FB.AK,JSON.stringify({uid:fbU.uid,email:fbU.email,refresh:fbU.refresh}));else localStorage.removeItem(FB.AK)}catch(e){}}
+async function fbPost(url,body,form){
+ const r=await fetch(url,{method:'POST',headers:{'Content-Type':form?'application/x-www-form-urlencoded':'application/json'},body:form?new URLSearchParams(body).toString():JSON.stringify(body)});
+ let j={};try{j=await r.json()}catch(e){}
+ if(!r.ok){const e=new Error((j.error&&j.error.message)||'HTTP '+r.status);e.status=r.status;throw e}return j}
+async function fbAuth(kind,email,pw){
+ const j=await fbPost('https://identitytoolkit.googleapis.com/v1/accounts:'+kind+'?key='+FB.key,{email,password:pw,returnSecureToken:true});
+ fbU={uid:j.localId,email:j.email||email,idToken:j.idToken,refresh:j.refreshToken,exp:Date.now()+(+j.expiresIn||3600)*1000};fbStoreAuth()}
+async function fbToken(){
+ if(!fbU)throw new Error('NO_USER');
+ if(Date.now()>fbU.exp-120000){
+  try{const j=await fbPost('https://securetoken.googleapis.com/v1/token?key='+FB.key,{grant_type:'refresh_token',refresh_token:fbU.refresh},true);
+   fbU.idToken=j.id_token;fbU.refresh=j.refresh_token||fbU.refresh;fbU.exp=Date.now()+(+j.expires_in||3600)*1000;fbStoreAuth()}
+  catch(e){if(e.status===400)e.fatal=true;throw e}}
+ return fbU.idToken}
+const FSB='https://firestore.googleapis.com/v1/projects/'+FB.pid+'/databases/(default)/documents';
+function fsEnc(v){
+ if(v===null||v===undefined)return{nullValue:null};
+ const t=typeof v;
+ if(t==='boolean')return{booleanValue:v};
+ if(t==='number')return Number.isFinite(v)?(Number.isInteger(v)?{integerValue:String(v)}:{doubleValue:v}):{nullValue:null};
+ if(t==='string')return{stringValue:v};
+ if(Array.isArray(v))return{arrayValue:{values:v.map(x=>Array.isArray(x)?{mapValue:{fields:{_a:fsEnc(x)}}}:fsEnc(x))}};
+ return{mapValue:{fields:fsF(v)}}}
+function fsF(o){const f={};for(const k in o)if(o[k]!==undefined)f[k]=fsEnc(o[k]);return f}
+function fsDec(v){
+ if('stringValue' in v)return v.stringValue;if('integerValue' in v)return +v.integerValue;if('doubleValue' in v)return v.doubleValue;if('booleanValue' in v)return v.booleanValue;
+ if('arrayValue' in v)return(v.arrayValue.values||[]).map(fsDec);
+ if('mapValue' in v){const f=v.mapValue.fields||{},ks=Object.keys(f);if(ks.length===1&&ks[0]==='_a')return fsDec(f._a);const o={};for(const k of ks)o[k]=fsDec(f[k]);return o}
+ return null}
+async function fsReq(method,path,body){
+ const tok=await fbToken();
+ const r=await fetch(FSB+path,{method,keepalive:!!body&&method==='PATCH',headers:{'Authorization':'Bearer '+tok,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+ if(r.status===404)return null;
+ let j={};try{j=await r.json()}catch(e){}
+ if(!r.ok){const e=new Error((j.error&&j.error.message)||'HTTP '+r.status);e.status=r.status;e.code=r.status===400?'invalid_argument':String(r.status);throw e}return j}
+function fsDoc(path){return{path,
+ async get(){const j=await fsReq('GET','/'+path),id=path.split('/').pop();return j&&j.fields?{exists:true,id,data:()=>fsDec({mapValue:{fields:j.fields}})}:{exists:false,id,data:()=>null}},
+ async set(o){await fsReq('PATCH','/'+path,{fields:fsF(o)})}}}
+const fbDB={
+ doc:p=>fsDoc(p.replace(/^players\//,'profiles/')),
+ collection:c=>({where:(f,op,val)=>({limit:()=>({async get(){
+  const j=await fsReq('POST',':runQuery',{structuredQuery:{from:[{collectionId:c==='players'?'profiles':c}],where:{fieldFilter:{field:{fieldPath:f},op:'EQUAL',value:{stringValue:String(val)}}},limit:1}});
+  const docs=(j||[]).filter(x=>x.document).map(x=>({id:x.document.name.split('/').pop(),data:()=>fsDec({mapValue:{fields:x.document.fields||{}}})}));
+  return{empty:!docs.length,docs}}})})})};
+function lowProgress(s){return !(s.st&&s.st.sold>=5)&&!(s.stars>0)&&!(s.run>=60)}
+function score(s){return(s.stars||0)*1e9+(s.run||0)}
+function applyCloud(v,why){
+ const cs=JSON.parse(v.json);S=load(cs);S.last=v.t;S.seen=true;ents=[];queue=[];clerks=[];R.forEach(r=>r.c=null);camT=camX=0;calcPM();fit();uiSnd();uiHud();uiQuest();if(tab==='friends'){renderFriends();paintFriends()}
+ try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+ toast(why||'Progress loaded from your account')}
+async function fbConnect(localT,explicit){
+ await fbToken();
+ DB=fbDB;MYID=fbU.uid;pdoc=fsDoc('profiles/'+MYID);lastPub='';pubErr=false;
+ const d=fsDoc('saves/'+MYID),snap=await d.get();let useCloud=false;
+ if(snap.exists){
+  const v=snap.data();let cs=null;if(v&&typeof v.json==='string'){try{cs=JSON.parse(v.json)}catch(e){}}
+  if(cs&&Array.isArray(cs.p)){
+   useCloud=explicit?(lowProgress(S)||score(cs)>score(S)):(v.t>localT+1500||(lowProgress(S)&&score(cs)>score(S)));
+   if(useCloud)applyCloud(v,explicit?'Welcome back! Your store was loaded.':'Progress loaded from your account');
+   else if(explicit)toast("This device's progress was saved to your account")}}
+ else if(explicit)toast('Account ready. Your progress now saves everywhere.');
+ cdoc=d;if(!useCloud){dirty=true;cloudPush()}pubPush();
+ if(tab==='friends'){renderFriends();paintFriends()}loadFriends()}
+async function fbBoot(localT){
+ for(let n=0;n<5&&fbU;n++){
+  try{await fbConnect(localT,false);return}
+  catch(e){
+   if(e.fatal){fbU=null;fbStoreAuth();toast('Please log in again','bad');if(tab==='friends')renderFriends();cloudInit(localT);return}
+   await new Promise(r=>setTimeout(r,4000))}}
+}
+async function cloudPull(){
+ if(!fbU||!cdoc)return;
+ try{const sn=await cdoc.get();if(sn.exists){const v=sn.data();if(v&&typeof v.json==='string'&&v.t>S.last+1500)applyCloud(v,'Loaded your latest progress')}}catch(e){}}
+function fbErr(e){
+ const m=String(e&&e.message||'');
+ if(/EMAIL_EXISTS/.test(m))return 'That email already has an account. Tap Log in.';
+ if(/INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD|EMAIL_NOT_FOUND/.test(m))return 'Wrong email or password.';
+ if(/WEAK_PASSWORD/.test(m))return 'Password needs at least 6 characters.';
+ if(/INVALID_EMAIL|MISSING_EMAIL/.test(m))return 'That email address does not look right.';
+ if(/TOO_MANY_ATTEMPTS/.test(m))return 'Too many tries. Wait a few minutes and try again.';
+ if(/OPERATION_NOT_ALLOWED/.test(m))return 'Email login is not turned on yet for this game.';
+ if(e&&(e.status===403||/PERMISSION_DENIED/.test(m)))return 'The save database refused this. The game owner needs to check the database rules.';
+ if(e&&e.name==='TypeError')return 'Could not reach the account server. Check your connection.';
+ return 'Something went wrong. Try again.'}
+let acBusy=false;
+async function acctSubmit(kind){
+ const em=($('ae').value||'').trim(),pw=$('ap').value||'';
+ if(!/^\S+@\S+\.\S+$/.test(em)){amsg('Type your email address first');return}
+ if(pw.length<6){amsg('Your password needs at least 6 characters');return}
+ if(acBusy)return;acBusy=true;amsg(kind==='signUp'?'Creating your account...':'Logging in...');
+ try{await fbAuth(kind,em,pw);await fbConnect(S.last,true);renderFriends();paintFriends();sfx.claim()}
+ catch(e){amsg(fbErr(e));fbU=null;fbStoreAuth();cdoc=cdoc&&cdoc.path&&cdoc.path.startsWith('saves/')?null:cdoc}
+ finally{acBusy=false}}
+async function acctReset(){
+ const em=($('ae').value||'').trim();if(!/^\S+@\S+\.\S+$/.test(em)){amsg('Type your email above, then tap Forgot password');return}
+ try{await fbPost('https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key='+FB.key,{requestType:'PASSWORD_RESET',email:em});amsg('If that email has an account, a reset link is on its way. Check your spam folder too.')}
+ catch(e){amsg(/EMAIL_NOT_FOUND/.test(String(e.message))?'If that email has an account, a reset link is on its way. Check your spam folder too.':fbErr(e))}}
+let outArm=0;
+async function acctOut(){
+ if(!outArm||Date.now()-outArm>6000){outArm=Date.now();amsg('This clears the game on this device. Your progress stays in your account. Tap Log out again to confirm.');return}
+ outArm=0;save();dirty=true;try{await cloudPush()}catch(e){}
+ fbU=null;fbStoreAuth();cdoc=null;DB=null;pdoc=null;MYID=null;lastPub='';
+ try{localStorage.removeItem(KEY)}catch(e){}
+ S=load(null);S.seen=true;ents=[];queue=[];clerks=[];R.forEach(r=>r.c=null);camT=camX=0;calcPM();fit();uiSnd();uiHud();uiQuest();save();dirty=false;toast('Logged out');if(tab==='friends'){renderFriends();paintFriends()}}
+function paintAcct(){
+ const box=$('acct');if(!box)return;
+ if(fbU){box.innerHTML='<div class="row"><div class="tx"><b id="astat"></b><span id="adesc"></span></div></div><div class="chips"><button class="act" data-f="lo">Log out</button></div>';
+  $('astat').textContent='Signed in as '+fbU.email;$('adesc').textContent=cdoc?'Your store saves to your account every few seconds. Log in on any version of the game to keep playing.':'Connecting to your account...'}
+ else{box.innerHTML='<div class="row"><div class="tx"><b id="astat">Not signed in</b><span id="adesc"></span></div></div><div class="fld"><label for="ae">Email</label><input id="ae" type="email" autocomplete="username" autocapitalize="off" spellcheck="false"></div><div class="fld"><label for="ap">Password</label><input id="ap" type="password" autocomplete="current-password"></div><div class="chips"><button class="act" data-f="li">Log in</button><button class="act" data-f="su">Create account</button><button class="act alt" data-f="fp">Forgot password</button></div>';
+  $('adesc').textContent=cdoc?'The Claude cloud save is on, but an account saves on every version and unlocks friends everywhere.':'Make an account to save your store and use friends on the Claude link, the GitHub link and your home screen app.'}}
 
 /* ---------- economy ---------- */
 const lv=i=>S.p[i].l;
@@ -925,6 +1042,10 @@ list.addEventListener('click',ev=>{
   else if(f==='add')addFriend($('fc').value);
   else if(f==='sc'){const c=exportCode();try{navigator.clipboard.writeText(c).then(()=>amsg('Save code copied. Paste it on your other device.')).catch(()=>{$('lc').value=c;$('lc').select();amsg('Select all and copy the code above.')})}catch(e){$('lc').value=c;amsg('Copy the code above.')}}
   else if(f==='ld')importCode($('lc').value);
+  else if(f==='li')acctSubmit('signInWithPassword');
+  else if(f==='su')acctSubmit('signUp');
+  else if(f==='fp')acctReset();
+  else if(f==='lo')acctOut();
   else if(f==='visit')visitStore(t.dataset.id);
   else if(f==='del'){S.friends=S.friends.filter(x=>x!==t.dataset.id);save();paintFriends()}}
 });
@@ -933,7 +1054,7 @@ list.addEventListener('input',ev=>{const t=ev.target;
  else if(t.id==='sn'){const v=t.value.slice(0,18).trim();if(v)S.cust.sn=v;else delete S.cust.sn;save()}
  else if(t.id==='pn'){S.name=t.value.trim().slice(0,16)||'Shopper';save();uiHud()}
 });
-list.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='fc')addFriend(ev.target.value)});
+list.addEventListener('keydown',ev=>{if(ev.key!=='Enter')return;if(ev.target.id==='fc')addFriend(ev.target.value);else if(ev.target.id==='ap'||ev.target.id==='ae')acctSubmit('signInWithPassword')});
 
 /* ---------- friends ---------- */
 const fdata={};let fT=0;
@@ -953,13 +1074,12 @@ function renderFriends(){
  <div class="row"><div class="tx"><b>Your friend code</b><span id="fcode" style="font:700 26px Fredoka,sans-serif;letter-spacing:3px;color:var(--ink)"></span></div><div class="bt"><button data-f="copy">Copy code</button></div></div>
  <div class="fld"><label for="fc">Add a friend</label><div class="inl"><input id="fc" maxlength="8" placeholder="Friend code" autocapitalize="characters" autocomplete="off" spellcheck="false"><button data-f="add">Add</button></div><div id="fmsg" class="hint"></div></div>
  <div id="fnote" class="hint"></div><h3>Friends</h3><div id="fl"></div>
- <h3>Account and save code</h3><div class="row"><div class="tx"><b id="astat"></b><span id="adesc"></span></div></div>
- <div class="chips"><button class="act" data-f="sc">Copy my save code</button></div>
+ <h3>Your account</h3><div id="acct"></div>
+ <h3>Save code</h3><div class="chips"><button class="act" data-f="sc">Copy my save code</button></div>
  <div class="fld" style="margin-top:10px"><label for="lc">Move progress here</label><textarea id="lc" placeholder="Paste a save code from another device" spellcheck="false" autocomplete="off"></textarea><div class="inl" style="margin-top:6px"><button data-f="ld">Load code</button></div><div id="amsg" class="hint"></div></div>`;
- $('astat').textContent=cdoc?'Signed in: cloud save is on':'Saving in this browser only';
- $('adesc').textContent=cdoc?'Your progress follows your account on any device.':'Sign in to Claude with Contributor access for cloud saves. Or move progress with a save code.';
+ paintAcct();
  $('pn').value=S.name;$('fcode').textContent=S.code;$('fmeta').textContent=`Level ${level()} · ${S.stars} stars · ${fmt(S.st.sold)} items sold`;
- $('fnote').textContent=!window.claude?'Friends need the shared game link.':pubErr?'Your store is hidden from friends. Ask the game owner for Contributor access.':'';
+ $('fnote').textContent=!DB?'Log in or create an account below to add friends.':pubErr?'Your store is hidden from friends because the database refused it.':'';
 }
 function avatar(id){let h=0;for(const ch of id)h=(h*31+ch.charCodeAt(0))>>>0;const c=document.createElement('canvas');c.width=88;c.height=88;c.className='ic';const g=c.getContext('2d');g.setTransform(2,0,0,2,0,0);person(g,22,41,{k:'c',sh:SHIRT[h%SHIRT.length],pa:PANTS[(h>>3)%PANTS.length],sk:SKIN[(h>>5)%SKIN.length],hr:HAIR[(h>>7)%HAIR.length],mood:'happy'},0);return c}
 function paintFriends(){
@@ -982,7 +1102,7 @@ async function loadFriends(){
 async function addFriend(raw){
  const code=String(raw||'').trim().toUpperCase();
  if(!code){fmsg('Type your friend\'s code first');return}
- if(!DB){fmsg('Open the shared game link while signed in to add friends');return}
+ if(!DB){fmsg('Log in or create an account below to add friends');return}
  if(code===S.code){fmsg('That is your own code');return}
  fmsg('Looking...');
  try{const q=await DB.collection('players').where('code','==',code).limit(1).get();
@@ -1024,7 +1144,7 @@ addEventListener('touchend',()=>{if(!autoFull){autoFull=true;goFull()}},true);
 /* ---------- loop & boot ---------- */
 let last=performance.now(),uiT=0;
 function frame(now){let dt=(now-last)/1000;last=now;if(dt>.25)dt=.016;dt=Math.min(dt,.05);update(dt);draw(now/1000);uiT+=dt;if(uiT>.25){uiT=0;uiHud();uiQuest();uiOrder();refresh();uiDots();achT++;if(achT%2===0)checkAch();if(tab==='friends'&&achT%120===0)loadFriends();if(confT>0){confT-=.25;if(confT<=0){conf='';refresh()}}}requestAnimationFrame(frame)}
-document.addEventListener('visibilitychange',()=>{if(document.hidden){save();cloudPush();pubPush()}else{const away=(Date.now()-S.last)/1000;S.last=Date.now();offline(away);daily();last=performance.now()}});
+document.addEventListener('visibilitychange',async()=>{if(document.hidden){save();cloudPush();pubPush()}else{await cloudPull();const away=(Date.now()-S.last)/1000;S.last=Date.now();offline(away);daily();last=performance.now()}});
 addEventListener('pagehide',()=>{save();cloudPush()});
 function start(d){
  let sv=d&&d.S;if(!sv){try{sv=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}}
@@ -1036,7 +1156,8 @@ function start(d){
  window.claude?.hot?.snapshot?.(()=>({S}));
  fit();uiSnd();uiHud();uiQuest();tabTo('shelf');
  requestAnimationFrame(frame);
- cloudInit(localT);
+ fbU=fbLoadAuth();
+ if(fbU)fbBoot(localT);else{cloudInit(localT);setTimeout(()=>{if(!fbU&&S.seen&&!sessionStorage.getItem('stHint')){try{sessionStorage.setItem('stHint','1')}catch(e){}toast('Tip: make an account in the Friends tab to save everywhere')}},9000)}
 }
 const hot=window.claude?.hot;
 hot?.ready?hot.ready(start):start(hot?.data??{});
