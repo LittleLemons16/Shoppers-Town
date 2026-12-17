@@ -728,7 +728,8 @@ function prop(g,id,x,y,t){
  case 'stat':rr(g,x-16,y-20,32,20,2);F(g,'#9aa5b1');rr(g,x-18,y-22,36,4,1);F(g,'#b8c2cc');g.save();g.translate(x,y-22);g.scale(1.1,1.1);person(g,0,0,{k:'v',sh:'#f4b400',pa:'#e0a21f',sk:'#ffcf3f',hr:'#e0a21f'},0);g.restore();spark(g,x+14+Math.sin(t*2)*3,y-50,2.4,'#fff3b0');break;
  }
 }
-const PROPS={plant:[[44,316],[304,316],[380,466],[704,466]],ball:[[16,368]],gum:[[96,312]],fount:[[172,318]],arc:[[252,312]],sofa:[[432,430]],aqua:[[560,410]],stat:[[676,440]]};
+/* each item has its own spot: right wall display, left corner, and a corner each for the plants */
+const PROPS={plant:[[338,132],[338,236],[380,466],[704,466]],ball:[[72,294]],gum:[[338,304]],fount:[[196,304]],arc:[[26,296]],sofa:[[432,430]],aqua:[[560,410]],stat:[[676,440]]};
 
 /* ---------- world ---------- */
 let ents=[],queue=[],R=[{c:null},{c:null},{c:null}],clerks=[],floats=[],parts=[],nid=1,spT=1.2,T=0,rush=0,rushT=70,gang=0,gangT=0,secT=0,saveT=0,doorO=0,guardJ=0,regFl=[0,0,0];
@@ -950,7 +951,7 @@ function drawTheme(ww,t){
  else if(k==='toy'){const c=['#ef476f','#ffd166','#06d6a0','#3a86ff','#8338ec'];for(let i=0;i<26;i++){X.fillStyle=c[i%5]+'88';X.fillRect((i*83)%300+10,(i*131)%230+120,6,6)}for(let j=0;j<5;j++){X.strokeStyle=c[j]+'55';X.lineWidth=4;X.beginPath();X.arc(166,336,60-j*6,Math.PI,0);X.stroke()}}
  X.restore();
 }
-function drawRug(){const c=cu();if(c.rug===false)return;rr(X,24,236,284,88,12);F(X,c.rc?c.rc+'38':'rgba(230,57,70,.08)');X.save();X.setLineDash([6,5]);X.strokeStyle=c.rc?c.rc+'99':'rgba(176,139,106,.55)';X.lineWidth=1.5;X.stroke();X.restore();if(!V&&!propInst().length)txt(X,'Decor space: see the Decor tab',166,280,12,'#b08b6a',600)}
+function drawRug(){const c=cu();if(c.rug===false)return;rr(X,24,236,284,88,12);F(X,c.rc?c.rc+'38':'rgba(230,57,70,.08)');X.strokeStyle=c.rc?c.rc+'66':'rgba(176,139,106,.3)';X.lineWidth=1.5;X.stroke()}
 function drawArrow(x,y,t,label){const b=Math.sin(t*7)*4;poly(X,[x,y+b,x-9,y-11+b,x-4,y-11+b,x-4,y-22+b,x+4,y-22+b,x+4,y-11+b,x+9,y-11+b],'#ffd166');X.strokeStyle='#2a1a22';X.lineWidth=2;X.stroke();txt(X,label,x,y-31+b,13,'#fff',700,3)}
 function drawEnt(e,t){
  const tl=e.k==='t'&&(e.tv!=='d'||e.rev);
@@ -1534,7 +1535,7 @@ addEventListener('click',()=>{if(!autoFull){autoFull=true;goFull()}},true);
 addEventListener('touchend',()=>{if(!autoFull){autoFull=true;goFull()}},true);
 
 /* ---------- auto update for the installed / website version ---------- */
-const BUILD='20261217231709';
+const BUILD='20261217232407';
 let updV='';
 function showUpd(v){
  if(updV===v)return;updV=v;
