@@ -57,6 +57,7 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 #grip{flex:none;height:26px;width:100%;border:0;background:transparent;display:grid;place-items:center;touch-action:none;cursor:grab;padding:0}
 #grip i{display:block;width:46px;height:5px;border-radius:3px;background:var(--mute);opacity:.6}
 #panel.min{flex-basis:30px}
+#panel.tall{flex-basis:72%}
 #panel.min>:not(#grip){display:none}
 @media (prefers-reduced-motion:reduce){#panel{transition:none}}
 #order{display:none;align-items:center;gap:8px;margin:6px 10px 0;padding:5px 6px 5px 8px;border-radius:14px;background:#2a9d8f;color:#fff}
@@ -723,15 +724,16 @@ function deliver(){const o=S.ord;if(!o)return;const p=S.p[o.i],take=Math.min(p.s
 let dpr=1,sc=1,ox=0,oy=0,rw=1,rh=1;
 function fit(){const r=stage.getBoundingClientRect(),qh=(V?$('vb'):$('quest')).offsetHeight+10,ah=Math.max(60,r.height-qh);rw=r.width;rh=r.height;dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.max(1,Math.round(r.width*dpr));cv.height=Math.max(1,Math.round(r.height*dpr));const s1=Math.min(r.width/360,ah/H),sa=Math.min(r.width/WW(),ah/H);sc=sa>=1||sa>=s1*.92?sa:s1;oy=qh+Math.max(0,(ah-H*sc)/2);camT=clampCam(camT);camX=clampCam(camX)}
 const ro=new ResizeObserver(fit);ro.observe(stage);
-/* slide the bottom menu away for a bigger store view */
-{const pn=$('panel'),gr=$('grip');let y0=0,drag=false,moved=0;
- const set=m=>{pn.classList.toggle('min',m);gr.setAttribute('aria-expanded',m?'false':'true');gr.setAttribute('aria-label',m?'Slide the shop menu up':'Slide the shop menu down');try{localStorage.setItem('shoppersTown.min',m?'1':'0')}catch(e){}};
+/* bottom menu: slide away (0), normal (1) or pull up taller (2) */
+let pLvl=1;
+function setPanel(l){l=Math.max(0,Math.min(2,l));pLvl=l;const pn=$('panel'),gr=$('grip');pn.classList.toggle('min',l===0);pn.classList.toggle('tall',l===2);gr.setAttribute('aria-expanded',l?'true':'false');gr.setAttribute('aria-label',l===0?'Pull the shop menu up':l===1?'Pull the shop menu up for more room, or slide it down':'Slide the shop menu down');try{localStorage.setItem('shoppersTown.pl',String(l))}catch(e){}}
+{const gr=$('grip');let y0=0,drag=false,moved=0;
  gr.addEventListener('pointerdown',e=>{drag=true;y0=e.clientY;moved=0;try{gr.setPointerCapture(e.pointerId)}catch(_){}});
  gr.addEventListener('pointermove',e=>{if(drag)moved=e.clientY-y0});
- const end=()=>{if(!drag)return;drag=false;if(moved>18)set(true);else if(moved<-18)set(false);else set(!pn.classList.contains('min'))};
- gr.addEventListener('pointerup',end);gr.addEventListener('pointercancel',()=>{drag=false});
- gr.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();set(!pn.classList.contains('min'))}});
- try{if(localStorage.getItem('shoppersTown.min')==='1')set(true)}catch(e){}}
+ gr.addEventListener('pointerup',()=>{if(!drag)return;drag=false;if(moved>18)setPanel(pLvl-1);else if(moved<-18)setPanel(pLvl+1);else setPanel(pLvl===1?0:1)});
+ gr.addEventListener('pointercancel',()=>{drag=false});
+ gr.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setPanel(pLvl===1?0:1)}else if(e.key==='ArrowUp'){e.preventDefault();setPanel(pLvl+1)}else if(e.key==='ArrowDown'){e.preventDefault();setPanel(pLvl-1)}});
+ try{const v=localStorage.getItem('shoppersTown.pl'),o=localStorage.getItem('shoppersTown.min');if(v!==null)setPanel(+v);else if(o==='1')setPanel(0)}catch(e){}}
 function canPan(){return WW()*sc>rw+1}
 function maxCam(){return Math.max(0,WW()-rw/sc)}
 function clampCam(v){return Math.max(0,Math.min(maxCam(),v))}
@@ -1238,7 +1240,7 @@ function visitStore(id){
 }
 function leaveVisit(){V=null;$('vb').style.display='none';$('quest').style.display='';camT=camX=0;fit()}
 $('vbb').onclick=leaveVisit;
-$('stb').onclick=()=>{$('panel').classList.remove('min');tabTo('fr')};
+$('stb').onclick=()=>{if(pLvl===0)setPanel(1);tabTo('fr')};
 
 /* ---------- full screen ---------- */
 function isFull(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
@@ -1250,7 +1252,7 @@ addEventListener('click',()=>{if(!autoFull){autoFull=true;goFull()}},true);
 addEventListener('touchend',()=>{if(!autoFull){autoFull=true;goFull()}},true);
 
 /* ---------- auto update for the installed / website version ---------- */
-const BUILD='20261217034927';
+const BUILD='20261217035207';
 let updV='';
 function showUpd(v){
  if(updV===v)return;updV=v;
