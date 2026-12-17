@@ -49,6 +49,8 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 #toast.bad{background:#fff;color:#d62839}
 .pan{position:absolute;top:50%;width:44px;height:64px;margin-top:-32px;border:0;background:rgba(36,18,28,.72);color:#fff;font:700 26px Fredoka,sans-serif;display:none}
 .pan.on{display:block}
+#upd{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 74px);transform:translateX(-50%);z-index:50;display:none;align-items:center;gap:10px;background:#2a1a22;color:#fff;border:2px solid var(--yel);border-radius:999px;padding:6px 6px 6px 16px;font:700 15px Fredoka,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.4);white-space:nowrap}
+#upd button{min-height:40px;border:0;border-radius:999px;background:var(--yel);color:#2a1a22;font:700 15px Fredoka,sans-serif;padding:0 16px;box-shadow:0 3px 0 #d9a633}
 #stb{position:absolute;left:8px;bottom:8px;width:46px;height:46px;border-radius:50%;border:0;background:rgba(36,18,28,.78);color:#fff;font-size:24px;display:none;place-items:center;padding:0}
 #pl{left:0;border-radius:0 14px 14px 0}#pr{right:0;border-radius:14px 0 0 14px}
 #panel{flex:0 0 43%;display:flex;flex-direction:column;background:var(--panel);min-height:0;border-top:4px solid var(--yel);transition:flex-basis .28s ease;overflow:hidden}
@@ -1219,11 +1221,16 @@ addEventListener('click',()=>{if(!autoFull){autoFull=true;goFull()}},true);
 addEventListener('touchend',()=>{if(!autoFull){autoFull=true;goFull()}},true);
 
 /* ---------- auto update for the installed / website version ---------- */
-const BUILD='20261217033625';
+const BUILD='20261217033948';
+let updV='';
+function showUpd(v){
+ if(updV===v)return;updV=v;
+ let e=$('upd');if(!e){e=document.createElement('div');e.id='upd';e.setAttribute('role','alert');e.innerHTML='<span>Update available!</span><button>Restart game</button>';document.body.appendChild(e)}
+ e.querySelector('button').onclick=async()=>{const b=e.querySelector('button');b.disabled=true;b.textContent='Restarting...';save();try{await Promise.race([cloudPush(),new Promise(r=>setTimeout(r,2500))])}catch(x){}location.replace(location.pathname+'?v='+encodeURIComponent(v))};
+ e.style.display='flex'}
 async function chkVer(){
  try{const r=await fetch('version.json?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
-  if(j&&typeof j.b==='string'&&j.b!==BUILD){let tried='';try{tried=sessionStorage.getItem('stV')||''}catch(e){}if(tried===j.b)return;try{sessionStorage.setItem('stV',j.b)}catch(e){}
-   save();try{await cloudPush()}catch(e){}location.replace(location.pathname+'?v='+encodeURIComponent(j.b))}}catch(e){}}
+  if(j&&typeof j.b==='string'&&j.b!==BUILD)showUpd(j.b)}catch(e){}}
 setTimeout(chkVer,4000);setInterval(chkVer,120000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});
 /* ---------- loop & boot ---------- */
