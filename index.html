@@ -199,7 +199,26 @@ function fresh(k){k=k||{};const pk=k.perk||{};
  return s}
 let S=fresh();
 function load(sv){const s=fresh(sv||{});if(sv){for(const k of['cash','rep','run','rate','last'])if(typeof sv[k]==='number')s[k]=sv[k];if(Array.isArray(sv.p))sv.p.forEach((p,i)=>{if(s.p[i]&&p)s.p[i]={l:p.l|0,s:p.s|0}});if(sv.u)for(const k in s.u)if(k in sv.u)s.u[k]=sv.u[k]|0;if(sv.ord&&typeof sv.ord.i==='number')s.ord=sv.ord;if(s.p.slice(6).some(p=>p.l))s.u.exp=1}return s}
-function save(){S.last=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+let cdoc=null,dirty=false;
+function save(){S.last=Date.now();dirty=true;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function cloudPush(){if(!cdoc||!dirty)return;dirty=false;try{cdoc.set({json:JSON.stringify(S),t:S.last}).catch(()=>{dirty=true})}catch(e){dirty=true}}
+async function cloudInit(localT){
+ for(let n=0;n<4;n++){
+  try{
+   const c=window.claude;if(!c||!c.use)return;
+   const [u,db]=await Promise.all([c.use('user'),c.use('db')]);if(!u||!db)return;
+   const id=await u.id(),d=db.doc('data/users/'+id+'/save'),snap=await d.get();
+   if(snap.metadata&&snap.metadata.fromCache&&!snap.exists){await new Promise(r=>setTimeout(r,4000));continue}
+   if(snap.exists){const v=snap.data();
+    if(v&&typeof v.json==='string'&&v.t>localT+1500){
+     const cs=JSON.parse(v.json);S=load(cs);S.last=v.t;ents=[];queue=[];clerks=[];R.forEach(r=>r.c=null);camT=camX=0;calcPM();fit();uiSnd();uiHud();uiQuest();tabTo('shelf');
+     try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+     toast('Progress loaded from your account');cdoc=d;return}}
+   cdoc=d;dirty=true;cloudPush();toast('Cloud save is on');return;
+  }catch(e){await new Promise(r=>setTimeout(r,4000))}
+ }
+}
+setInterval(cloudPush,15000);
 
 /* ---------- economy ---------- */
 const lv=i=>S.p[i].l;
@@ -801,18 +820,19 @@ function uiDots(){const can={shelf:false,up:false,staff:false,decor:false,fr:fal
 /* ---------- loop & boot ---------- */
 let last=performance.now(),uiT=0;
 function frame(now){let dt=(now-last)/1000;last=now;if(dt>.25)dt=.016;dt=Math.min(dt,.05);update(dt);draw(now/1000);uiT+=dt;if(uiT>.25){uiT=0;uiHud();uiQuest();uiOrder();refresh();uiDots();achT++;if(achT%2===0)checkAch();if(confT>0){confT-=.25;if(confT<=0){conf='';refresh()}}}requestAnimationFrame(frame)}
-document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else{const away=(Date.now()-S.last)/1000;S.last=Date.now();offline(away);daily();last=performance.now()}});
-addEventListener('pagehide',save);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){save();cloudPush()}else{const away=(Date.now()-S.last)/1000;S.last=Date.now();offline(away);daily();last=performance.now()}});
+addEventListener('pagehide',()=>{save();cloudPush()});
 function start(d){
  let sv=d&&d.S;if(!sv){try{sv=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}}
  S=load(sv);calcPM();
- const away=(Date.now()-S.last)/1000;
+ const away=(Date.now()-S.last)/1000,localT=sv&&typeof sv.last==='number'?sv.last:0;
  if(!S.seen)modal('Shoppers Town','Shoppers grab goodies and pay at the register. Tap shelves to restock, tap registers to scan faster, and tap masked thieves before they run out the door. Watch out for disguised ones!','Open the store',()=>{S.seen=true;S.gift=today();S.streak=1;save()});
  else{offline(away);daily()}
  S.last=Date.now();
  window.claude?.hot?.snapshot?.(()=>({S}));
  fit();uiSnd();uiHud();uiQuest();tabTo('shelf');
  requestAnimationFrame(frame);
+ cloudInit(localT);
 }
 const hot=window.claude?.hot;
 hot?.ready?hot.ready(start):start(hot?.data??{});
