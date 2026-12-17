@@ -549,7 +549,7 @@ function deliver(){const o=S.ord;if(!o)return;const p=S.p[o.i],take=Math.min(p.s
 
 /* ---------- render ---------- */
 let dpr=1,sc=1,ox=0,oy=0,rw=1,rh=1;
-function fit(){const r=stage.getBoundingClientRect(),qh=(V?$('vb'):$('quest')).offsetHeight+10,ah=Math.max(60,r.height-qh);rw=r.width;rh=r.height;dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.max(1,Math.round(r.width*dpr));cv.height=Math.max(1,Math.round(r.height*dpr));const s1=Math.min(r.width/360,ah/(H-52)),sa=Math.min(r.width/WW(),ah/(H-52));sc=sa>=1||sa>=s1*.92?sa:s1;oy=qh-52*sc+Math.max(0,(ah-(H-52)*sc)/2);camT=clampCam(camT);camX=clampCam(camX)}
+function fit(){const r=stage.getBoundingClientRect(),qh=(V?$('vb'):$('quest')).offsetHeight+10,ah=Math.max(60,r.height-qh);rw=r.width;rh=r.height;dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.max(1,Math.round(r.width*dpr));cv.height=Math.max(1,Math.round(r.height*dpr));const s1=Math.min(r.width/360,ah/H),sa=Math.min(r.width/WW(),ah/H);sc=sa>=1||sa>=s1*.92?sa:s1;oy=qh+Math.max(0,(ah-H*sc)/2);camT=clampCam(camT);camX=clampCam(camX)}
 const ro=new ResizeObserver(fit);ro.observe(stage);
 function canPan(){return WW()*sc>rw+1}
 function maxCam(){return Math.max(0,WW()-rw/sc)}
