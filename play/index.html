@@ -281,6 +281,7 @@ body.photo #hud,body.photo #panel,body.photo #quest,body.photo #qb,body.photo #h
   <button id="macct" class="mb2">Account &amp; friends</button>
   <button id="mset" class="mb2">Settings</button>
   <button id="mhow" class="mb2">How to play</button></div></div>
+<button id="mback" style="display:none;position:fixed;left:10px;top:142px;z-index:9;min-height:40px;border:0;border-radius:999px;background:#fff;color:#2a1a22;font:700 15px Fredoka,sans-serif;padding:0 16px;box-shadow:0 3px 0 rgba(0,0,0,.25)">← Main menu</button>
 <div id="mgm" class="mdl"><div class="box"><h2>Memory match</h2><p id="mgs"></p><div id="mgt" style="font:700 20px Fredoka,sans-serif;margin:-6px 0 10px">0.0s</div><div id="mgg"></div><button id="mgq" class="lnk">Quit</button></div></div>
 <div id="askm" class="mdl"><div class="box"><h2 id="aqh"></h2><div class="fld"><input id="aqi" maxlength="12" autocomplete="off"></div><button id="aqok">Save</button><button id="aqx" class="lnk">Cancel</button></div></div>
 <div id="howm" class="mdl"><div class="box"><h2>How to play</h2><p style="text-align:left;margin:0 0 14px;font-weight:700">🛒 Tap a shelf to restock it so shoppers can buy.<br>💰 Upgrade shelves and hire workers to earn more.<br>🦹 Tap masked thieves before they run out the door.<br>🏬 Save up to open new kinds of stores.<br>👫 Add friends by code and visit their shops.<br>🍭 Kids are quick and pay a bit less, 📷 tourists buy lots and pay more, ⭐ regulars are patient and tip well.</p><button id="howx">Got it</button></div></div>
@@ -1613,9 +1614,10 @@ let menuOn=true;
 function esc(t){return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function menuInfo(){const e=$('mplayer');if(!e||!S)return;const who=fbU&&fbU.email?'Signed in · '+fbU.email:'Playing as guest';e.innerHTML=S.seen?`${esc(S.name)} · Lv ${level()} · $${fmt(S.cash)}<small>${esc(who)}</small>`:`New player<small>${esc(who)}</small>`;$('mplay').textContent=S.seen?'Play':'Start'}
 function menuShow(){menuOn=true;menuInfo();$('menu').classList.add('on');$('mplay').focus()}
-function menuHide(){if(!menuOn)return;menuOn=false;setTimeout(()=>jingle(S.ty),200);{const ev=curEv();if(ev)setTimeout(()=>toast(ev.em+' '+ev.n+'! '+ev.d),600)}$('menu').classList.remove('on');last=performance.now();showM()}
+function menuHide(){if(!menuOn)return;$('mback').style.display='none';menuOn=false;setTimeout(()=>jingle(S.ty),200);{const ev=curEv();if(ev)setTimeout(()=>toast(ev.em+' '+ev.n+'! '+ev.d),600)}$('menu').classList.remove('on');last=performance.now();showM()}
 $('mplay').onclick=menuHide;
-$('macct').onclick=()=>{menuHide();tabTo('friends');setPanel(1)};
+$('macct').onclick=()=>{$('menu').classList.remove('on');$('mback').style.display='block';tabTo('friends');setPanel(1)};
+$('mback').onclick=()=>{$('mback').style.display='none';setPanel(0);menuShow()};
 $('mset').onclick=()=>{uiSet();$('setm').classList.add('on')};
 $('mhow').onclick=()=>$('howm').classList.add('on');
 $('howx').onclick=()=>$('howm').classList.remove('on');
@@ -1808,7 +1810,7 @@ addEventListener('click',()=>{if(!autoFull){autoFull=true;goFull()}},true);
 addEventListener('touchend',()=>{if(!autoFull){autoFull=true;goFull()}},true);
 
 /* ---------- auto update for the installed / website version ---------- */
-const BUILD='20261218003019';
+const BUILD='20261218003550';
 let updV='';
 function showUpd(v){
  if(updV===v)return;updV=v;
