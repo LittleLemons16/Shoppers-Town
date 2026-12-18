@@ -560,7 +560,7 @@ function appeal(){let a=0;for(const d of D)if(S.d.own[d.id])a+=d.ap;return a}
 function calcPM(){P=STY[S.ty|0].items;pm=(1+.12*S.u.tags)*(1+.06*(S.stars-S.spent))*(1+appeal()/100)*(1+.02*achN())}
 function cap(i){return 8+2*(Math.max(1,lv(i))-1)}
 /* ---------- multiple stores ---------- */
-const BK=['cash','p','u','rep','run','rate','w','cust','ord','cl','ty'];
+const BK=['cash','p','u','rep','run','rate','w','cust','ord','cl','ty','d','su','wn'];
 function bundle(){const b={t:Date.now()};for(const k of BK)b[k]=S[k];return b}
 function idleCredit(){const now=Date.now();for(const id in S.o){const b=S.o[id];if(!b||typeof b!=='object')continue;const t0=+b.t||now,away=Math.max(0,Math.min((now-t0)/1000,14400)),r=Math.max(0,+b.rate||0);if(r>0&&away>1)b.cash=(+b.cash||0)+r*.25*away;b.t=now}}
 function newWorld(){ents=[];queue=[];clerks=[];R.forEach(r=>r.c=null);camT=camX=0;calcPM();fit();uiSnd();uiHud();uiQuest();save();if(tab==='style')renderStyle();else if(tab==='friends'){renderFriends();paintFriends()}else refresh(true)}
@@ -1166,7 +1166,7 @@ function rows(){
    r.push({id:'u'+k,ic:k,name:d.n+(d.m>1?` · ${L}/${d.m}`:''),desc:d.d(L)+(L<d.m&&uc<=L?(k==='exp'?' · unlock your first 6 shelves first':k==='regs'&&!S.u.exp&&L>=2?' · open the Deluxe wing for more':' · unlock more shelves to go higher'):''),b:[{a:'u:'+k,l1:n?(n>1?`Buy ×${n}`:(['clerks','guard'].includes(k)?'Hire':k==='exp'?'Build':'Buy')):(k==='exp'?'Open':L<d.m?'Locked':'Maxed'),l2:n?'$'+fmt(cost):'',on:n>0&&S.cash>=cost}]})}
  if(tab==='up')suRows(r);
  }else if(tab==='decor'){
-  r.push({id:'dh',ic:'fr',name:`Store appeal +${appeal()}%`,desc:'Every decoration you own raises all prices, in every store you own.',b:[]});
+  r.push({id:'dh',ic:'fr',name:`Store appeal +${appeal()}%`,desc:'Every decoration in this store raises its prices. Each store has its own decor.',b:[]});
   for(const pt of PETS){const own=!!S.pets[pt.id];r.push({id:'pt'+pt.id,ic:'e:'+pt.em,name:((S.pn[pt.id]&&S.pn[pt.id].n)||pt.n)+` · +${Math.round(pt.b*100)}% prices`,desc:own?'Wanders around your shop and brings luck':'Adopt a friend for your shop',b:[{a:'pet:'+pt.id,l1:own?'Adopted':'Adopt',l2:own?'':'$'+fmt(pt.c),on:!own&&S.cash>=pt.c}].concat(own?[{a:'pn:'+pt.id,l1:'Name',l2:'',on:true,cls:'alt'},{a:'pa:'+pt.id,l1:'Style',l2:(S.pn[pt.id]&&S.pn[pt.id].a)||'plain',on:true,cls:'alt'}]:[])})}
   const mo=new Date().getMonth()+1;for(const d of D){const own=!!S.d.own[d.id],out=d.se&&!d.se.includes(mo)&&!own,need=(d.exp&&!S.u.exp)||out;let b;
    if(!own)b={a:'d:'+d.id,l1:need?'Locked':'Buy',l2:'$'+fmt(d.c),on:!need&&S.cash>=d.c};
@@ -1741,7 +1741,7 @@ addEventListener('click',()=>{if(!autoFull){autoFull=true;goFull()}},true);
 addEventListener('touchend',()=>{if(!autoFull){autoFull=true;goFull()}},true);
 
 /* ---------- auto update for the installed / website version ---------- */
-const BUILD='20261218001702';
+const BUILD='20261218001937';
 let updV='';
 function showUpd(v){
  if(updV===v)return;updV=v;
