@@ -209,7 +209,7 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 #menu .mb2:active{background:rgba(255,255,255,.32)}
 .box .lnk{background:none;box-shadow:none;color:var(--mute);min-height:44px;margin-top:6px;font-size:16px}
 @media (prefers-reduced-motion:reduce){.mfl i,#mplay{animation:none}}
-#hint{white-space:nowrap;position:absolute;left:50%;bottom:8px;transform:translateX(-50%);display:none;align-items:center;gap:8px;background:#fff;color:#2a1a22;font:700 14px Fredoka,sans-serif;padding:6px 14px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.35);max-width:94%;z-index:3;animation:hnt 1s ease-in-out infinite alternate}
+#hint{white-space:nowrap;position:absolute;left:50%;bottom:58px;transform:translateX(-50%);display:none;align-items:center;gap:8px;background:#fff;color:#2a1a22;font:700 14px Fredoka,sans-serif;padding:6px 14px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.35);max-width:94%;z-index:3;animation:hnt 1s ease-in-out infinite alternate}
 #hint.on{display:flex}#hint i{font-style:normal;color:var(--red)}
 @keyframes hnt{to{transform:translateX(-50%) translateY(-5px)}}
 .rk{width:30px;text-align:center;font:700 18px Fredoka,sans-serif;flex:none}
@@ -227,6 +227,8 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 #mgg button.up{background:var(--row);color:var(--ink);box-shadow:none}
 #mgg button.ok{background:#b9f6ca;color:#1b5e20;box-shadow:none}
 #setm .box{max-height:92vh;overflow:auto}
+.slk{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px}.slk .lnk{margin:0;font-size:13px;line-height:1.15;background:var(--row);border-radius:12px;min-height:50px;color:var(--ink);padding:4px 6px}.sfoot{position:sticky;bottom:-18px;background:var(--panel);padding-top:8px}
+@media (max-height:720px){#setm .box{padding:14px 14px 12px}#setm .srow{margin-bottom:7px}#setm h2{margin:0 0 8px}}
 body.big #panel,body.big #hud,body.big #quest,body.big .box{zoom:1.15}
 body.hc{--mute:light-dark(#3f2630,#f1e4ea)}
 body.hc .row{border:2px solid var(--ink)}body.hc .bt button,body.hc .hb{outline:2px solid #2a1a22}
@@ -297,7 +299,7 @@ body.photo #hud,body.photo #panel,body.photo #quest,body.photo #qb,body.photo #h
   <div class="srow"><b>Low effects</b><div class="seg" id="slf"><button data-v="0">Off</button><button data-v="1">On</button></div></div>
   <div class="srow"><b>Sound effects</b><div class="seg" id="ssn"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
   <div class="srow"><b>Language</b><div class="seg" id="slg"><button data-v="">English</button><button data-v="es">Español</button></div></div>
-  <button id="setph" class="lnk">📷 Photo mode</button><button id="setsh" class="lnk">📤 Share my shop</button><button id="setcp" class="lnk">💾 Copy save code</button><button id="setrb" class="lnk">♻️ Restore older progress</button><button id="setx">Done</button><button id="setmm" class="lnk">Main menu</button></div></div>
+  <div class="slk"><button id="setph" class="lnk">📷 Photo mode</button><button id="setsh" class="lnk">📤 Share my shop</button><button id="setcp" class="lnk">💾 Copy save code</button><button id="setrb" class="lnk">♻️ Restore older progress</button></div><div class="sfoot"><button id="setx">Done</button><button id="setmm" class="lnk">Main menu</button></div></div></div>
 <div id="modal"><div class="box"><canvas id="mic" width="240" height="180"></canvas><h2 id="mh"></h2><p id="mp"></p><div id="mx"></div><button id="mb">OK</button></div></div>
 <script>
 {
@@ -1017,6 +1019,9 @@ function draw(t){
  S=V;P=STY[V.ty|0].items;ents=V.ents;clerks=V.clerks;parts=[];floats=[];queue=[];R=[{c:null},{c:null},{c:null},{c:null},{c:null},{c:null}];frenzy=0;shake=0;
  try{drawWorld(t)}finally{[S,ents,clerks,parts,floats,queue,R,frenzy,shake,P]=k}
 }
+let nightA=0,nightT=0;
+function drawNight(ww){const n=performance.now();if(n-nightT>20000){nightT=n;const d=new Date(),h=d.getHours()+d.getMinutes()/60;nightA=h>=7&&h<17?0:h>=17&&h<20?(h-17)/3*.14:h>=20&&h<22?.14+(h-20)/2*.1:h>=22||h<5?.24:(7-h)/2*.24}
+ if(nightA<.01||V)return;X.fillStyle=`rgba(22,30,88,${nightA})`;X.fillRect(0,0,ww,H)}
 function drawWorld(t){
  calcOx();
  X.setTransform(1,0,0,1,0,0);X.clearRect(0,0,cv.width,cv.height);
@@ -1035,6 +1040,7 @@ function drawWorld(t){
  if(S.u.guard)L.push([GY,()=>person(X,GX,GY-Math.sin(guardJ/.45*Math.PI)*10,Object.assign({k:'guard'},GUARD),t)]);
  if(S.u.mgr)L.push([404,()=>person(X,300,404,Object.assign({k:'mgr'},MGR),t)]);
  L.sort((a,b)=>a[0]-b[0]);for(const a of L)a[1]();
+ drawNight(ww);
  if(editMode&&!V)for(const q of propInst()){X.save();X.setLineDash([5,4]);X.strokeStyle='#fff';X.lineWidth=2;ell(X,q.x,q.y-16,26,30);X.stroke();X.restore()}
  X.fillStyle=wc().w;X.fillRect(0,472,318,8);if(ww>360)X.fillRect(360,472,ww-360,8);X.fillStyle='#8a5634';X.fillRect(318,470,4,10);
  X.fillStyle='rgba(189,224,254,.75)';X.fillRect(321-doorO*20,474,19,6);X.fillRect(340+doorO*20,474,19,6);
@@ -1640,9 +1646,11 @@ $('mset').onclick=()=>{uiSet();$('setm').classList.add('on')};
 $('mhow').onclick=()=>$('howm').classList.add('on');
 $('howx').onclick=()=>$('howm').classList.remove('on');
 $('setmm').onclick=()=>{$('setm').classList.remove('on');menuShow()};
-function uiSnd(){uiLang();applyA11y();if(S.theme&&S.theme!==themePref())applyTheme(S.theme);$('sw').style.display=S.mute?'none':'';$('snd').setAttribute('aria-label',S.mute?'Sound off':'Sound on');$('snd').classList.toggle('off',S.mute);$('mus').classList.toggle('off',!S.music);$('mus').setAttribute('aria-label',S.music?'Music on':'Music off')}
+function uiSnd(){lvSeen=0;msSeen=-1;uiLang();applyA11y();if(S.theme&&S.theme!==themePref())applyTheme(S.theme);$('sw').style.display=S.mute?'none':'';$('snd').setAttribute('aria-label',S.mute?'Sound off':'Sound on');$('snd').classList.toggle('off',S.mute);$('mus').classList.toggle('off',!S.music);$('mus').setAttribute('aria-label',S.music?'Music on':'Music off')}
 let lastCash=0,lastPop=0;
-function uiHud(){if(menuOn)menuInfo();tutTick();uiQb();$('name').textContent=S.name+(S.sl.length>1?' · '+STY[S.ty].n:'')+(S.gp&&S.gp.p?' 🏅':'');const lv=level(),lo=10*(10**((lv-1)/3)-1),hi=10*(10**(lv/3)-1);$('lv').textContent='Lv '+lv;$('lvf').style.width=Math.max(0,Math.min(100,(S.st.earned-lo)/(hi-lo)*100))+'%';$('stb').style.display=(S.sl.length>1&&!V)?'grid':'none';$('stb').textContent=STY[S.ty].em;{const ce=$('cash');ce.textContent=fmt(S.cash).replace(/^/,'$');const now=performance.now();if(S.cash-lastCash>Math.max(1,lastCash*.02)&&now-lastPop>600){lastPop=now;ce.classList.remove('pop');void ce.offsetWidth;ce.classList.add('pop')}lastCash=S.cash}$('rate').textContent='+$'+fmt(S.rate)+'/s';uiChip();const r=Math.round(S.rep);$('stars').textContent='★'.repeat(r)+'☆'.repeat(5-r);$('repn').textContent='Reputation '+S.rep.toFixed(1);
+var lvSeen=0,msSeen=-1;
+function uiMilestones(){const l=level();if(lvSeen&&l>lvSeen&&!V){toast('⭐ Level '+l+'!');sfx.claim();bigConfetti();vib(40)}lvSeen=l;const m=Math.floor(Math.log10(Math.max(1,S.st.earned))/3);if(msSeen>=0&&m>msSeen&&m>=1&&!V){toast('💰 You have earned $'+fmt(10**(m*3))+' in total!');sfx.claim();bigConfetti()}msSeen=m}
+function uiHud(){uiMilestones();if(menuOn)menuInfo();tutTick();uiQb();$('name').textContent=S.name+(S.sl.length>1?' · '+STY[S.ty].n:'')+(S.gp&&S.gp.p?' 🏅':'');const lv=level(),lo=10*(10**((lv-1)/3)-1),hi=10*(10**(lv/3)-1);$('lv').textContent='Lv '+lv;$('lvf').style.width=Math.max(0,Math.min(100,(S.st.earned-lo)/(hi-lo)*100))+'%';$('stb').style.display=(S.sl.length>1&&!V)?'grid':'none';$('stb').textContent=STY[S.ty].em;{const ce=$('cash');ce.textContent=fmt(S.cash).replace(/^/,'$');const now=performance.now();if(S.cash-lastCash>Math.max(1,lastCash*.02)&&now-lastPop>600){lastPop=now;ce.classList.remove('pop');void ce.offsetWidth;ce.classList.add('pop')}lastCash=S.cash}$('rate').textContent='+$'+fmt(S.rate)+'/s';uiChip();const r=Math.round(S.rep);$('stars').textContent='★'.repeat(r)+'☆'.repeat(5-r);$('repn').textContent='Reputation '+S.rep.toFixed(1);
  const cp=canPan();$('pl').classList.toggle('on',cp&&camT>8);$('pr').classList.toggle('on',cp&&camT<maxCam()-8)}
 let ordShown=-1;
 function uiOrder(){const o=S.ord,el=$('order');el.classList.toggle('on',!!o);if(!o)return;if(ordShown!==o.i){ordShown=o.i;icon($('oic').getContext('2d'),'p'+o.i)}
@@ -1828,7 +1836,7 @@ addEventListener('click',()=>{if(!autoFull){autoFull=true;goFull()}},true);
 addEventListener('touchend',()=>{if(!autoFull){autoFull=true;goFull()}},true);
 
 /* ---------- auto update for the installed / website version ---------- */
-const BUILD='20261218004054';
+const BUILD='20261218004752';
 let updV='';
 function showUpd(v){
  if(updV===v)return;updV=v;
