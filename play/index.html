@@ -380,7 +380,7 @@ const PK=[
  {id:'radar',n:'Thief radar',d:'Every thief gets a red ring, even disguised ones',c:3},
  {id:'cheap',n:'Bargain supplier',d:'Stock costs 25% less',c:3},
  {id:'lucky',n:'Lucky shoppers',d:'VIPs and rare shoppers show up twice as often',c:5},
- {id:'away',n:'Long weekend',d:'Earn for up to 12 hours away, at 75%',c:5},
+ {id:'away',n:'Long weekend',d:'Away earnings last 50% longer (never past 12 hours) and pay 75%',c:5},
  {id:'permit',n:'Building permit',d:'Every new store starts with the Deluxe wing',c:5}
 ];
 const NAMES=['Chef Rosa','Coach Duke','Grandma Pearl','Mayor Bloom','DJ Fizz','Captain Reef','Auntie May','Professor Hale','Lil Benny','Nurse Iris','Uncle Moe','Ms. Patel'];
@@ -581,7 +581,8 @@ function cap(i){return 8+2*(Math.max(1,lv(i))-1)}
 /* ---------- multiple stores ---------- */
 const BK=['cash','p','u','rep','run','rate','w','cust','ord','cl','ty','d','su','wn','gp'];
 function bundle(){const b={t:Date.now()};for(const k of BK)b[k]=S[k];return b}
-function idleCredit(){const now=Date.now();for(const id in S.o){const b=S.o[id];if(!b||typeof b!=='object')continue;const t0=+b.t||now,away=Math.max(0,Math.min((now-t0)/1000,14400)),r=Math.max(0,+b.rate||0);if(r>0&&away>1)b.cash=(+b.cash||0)+r*.25*away;b.t=now}}
+function awayCap(){const L=level(),h=L<8?1:L<15?2:L<22?4:L<30?6:L<38?9:12;return Math.min(12,h*(S.perk&&S.perk.away?1.5:1))*3600}
+function idleCredit(){const now=Date.now();for(const id in S.o){const b=S.o[id];if(!b||typeof b!=='object')continue;const t0=+b.t||now,away=Math.max(0,Math.min((now-t0)/1000,Math.min(14400,awayCap()))),r=Math.max(0,+b.rate||0);if(r>0&&away>1)b.cash=(+b.cash||0)+r*.25*away;b.t=now}}
 function newWorld(){ents=[];queue=[];clerks=[];R.forEach(r=>r.c=null);camT=camX=0;calcPM();fit();uiSnd();uiHud();uiQuest();save();if(tab==='style')renderStyle();else if(tab==='friends'){renderFriends();paintFriends()}else refresh(true)}
 function switchStore(i){
  if(i===S.cur||!S.sl[i])return;
@@ -1184,8 +1185,8 @@ function showM(){if(mOpen||!mq.length||menuOn)return;const m=mq.shift();mOpen=tr
  else if(m.ic==='coins'){for(let k=0;k<7;k++){ell(g,60,74-k*6,24,8);F(g,'#e0a21f');ell(g,60,72-k*6,24,8);F(g,'#ffd166')}txt(g,'$',60,30,20,'#b8770b',700)}
  else{person(g,40,84,{k:'cash',sh:'#fff',pa:'#2d3047',sk:'#e0ac69',hr:'#4a2c17'},0);person(g,80,84,{k:'c',sh:'#3a86ff',pa:'#2d3047',sk:'#f1c27d',hr:'#b5361b',bag:1,mood:'happy'},0);item(g,0,58,30,14)}
  $('mb').onclick=()=>{$('modal').className='';mOpen=false;m.fn&&m.fn();showM()};$('modal').className='on';$('mb').focus()}
-function offline(away){if(!S.seen||away<60||S.rate<=0)return;const capS=S.perk.away?43200:clerkCount()?14400:900,f=S.perk.away?.75:.5,e=S.rate*f*Math.min(away,capS);if(e<1)return;
- modal('Welcome back!',`You were away ${fmtAway(away)}. Your store made $${fmt(e)}.${awayExtra()}${clerkCount()||S.perk.away?'':' Hire shelf workers to keep earning for longer.'}`,'Collect',()=>{S.cash+=e;S.run+=e;S.st.earned+=e;sfx.claim();coins(180,240,14);S.bst=Date.now()+18e4;toast('⚡ Welcome back boost: ×2 earnings for 3 minutes!')},'coins')}
+function offline(away){if(!S.seen||away<60||S.rate<=0)return;const capS=clerkCount()?awayCap():900,f=S.perk.away?.75:.5,e=S.rate*f*Math.min(away,capS);if(e<1)return;
+ modal('Welcome back!',`You were away ${fmtAway(away)}. Your store made $${fmt(e)}.${away>capS?' Shops earn for up to '+fmtAway(capS)+' while you are away.':''}${awayExtra()}${clerkCount()||S.perk.away?'':' Hire shelf workers to keep earning for longer.'}`,'Collect',()=>{S.cash+=e;S.run+=e;S.st.earned+=e;sfx.claim();coins(180,240,14);S.bst=Date.now()+18e4;toast('⚡ Welcome back boost: ×2 earnings for 3 minutes!')},'coins')}
 const SMUL=[1,1.5,2,3,4,5,8];
 function daily(){const d=today();if(!S.seen||S.gift===d)return;S.streak=S.gift===yesterday()?S.streak+1:1;S.gift=d;const day=(S.streak-1)%7+1,g=Math.max(50,S.rate*120)*SMUL[day-1],star=day===7;
  const mx=SMUL.map((_,k)=>`<div class="${k<day-1?'y':''}${k===day-1?' y n':''}">Day ${k+1}${k===6?'<br>+1 ★':''}</div>`).join('');
@@ -1969,7 +1970,7 @@ addEventListener('click',()=>{if(!autoFull){autoFull=true;goFull()}},true);
 addEventListener('touchend',()=>{if(!autoFull){autoFull=true;goFull()}},true);
 
 /* ---------- auto update for the installed / website version ---------- */
-const BUILD='20261219073014';
+const BUILD='20261220224507';
 function logErr(m){try{const a=JSON.parse(localStorage.getItem('shoppersTown.err')||'[]');a.push(new Date().toISOString().slice(0,16)+' '+String(m).slice(0,160));localStorage.setItem('shoppersTown.err',JSON.stringify(a.slice(-10)))}catch(e){}}
 addEventListener('error',e=>logErr((e.message||'error')+' @'+(e.lineno||'')));addEventListener('unhandledrejection',e=>logErr('promise: '+((e.reason&&e.reason.message)||e.reason)));
 async function reportProblem(){let er=[];try{er=JSON.parse(localStorage.getItem('shoppersTown.err')||'[]')}catch(e){}const t=['Shoppers Town problem report','Build: '+BUILD,'Screen: '+innerWidth+'x'+innerHeight+' @'+(window.devicePixelRatio||1)+'x','Agent: '+navigator.userAgent,'Level '+level()+', stores '+S.sl.length+', sold '+Math.floor(S.st.sold)+', tab '+tab+', low effects '+(S.lfx?'on':'off')+', legacy '+(S.leg|0),'Recent errors: '+(er.length?'\n'+er.join('\n'):'none')].join('\n');try{await navigator.clipboard.writeText(t);toast('Report copied. Paste it to whoever is helping you')}catch(e){try{prompt('Copy this report:',t)}catch(_){toast('Copy failed','bad')}}}
