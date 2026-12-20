@@ -608,7 +608,7 @@ const QN={Apples:0,Bread:1,Milk:2,Cheese:3,'Teddy bears':4,Sneakers:5,Headphones
 function qn(t){if(!S.ty)return t;return t.replace(/(Unlock|Upgrade) (Apples|Bread|Milk|Cheese|Teddy bears|Sneakers|Headphones|Game consoles|Gold watches|Guitars)/,(m,a,n)=>a+' '+P[QN[n]].n)}
 function unit(i){return P[i].c*(S.perk.cheap?.75:1)}
 const MILES=[10,25,50,75,100,150,200];
-const ECON=1.8;
+const ECON=.9;
 function price(i){const L=Math.max(1,lv(i));let m=1;for(const q of MILES)if(L>=q)m*=2;if(i===trendI())m*=1.4;if((S.ty|0)===1&&S.p[i]&&S.p[i].rt&&Date.now()-S.p[i].rt<45000)m*=1.15;return P[i].s*(1+.25*(L-1))*m*pm*ECON*xm()}
 function nextMile(L){for(const q of MILES)if(L<q)return q;return 0}
 function spawnBase(L){return 5*0.9**L}
@@ -1970,7 +1970,7 @@ addEventListener('click',()=>{if(!autoFull){autoFull=true;goFull()}},true);
 addEventListener('touchend',()=>{if(!autoFull){autoFull=true;goFull()}},true);
 
 /* ---------- auto update for the installed / website version ---------- */
-const BUILD='20261220224507';
+const BUILD='20261220232434';
 function logErr(m){try{const a=JSON.parse(localStorage.getItem('shoppersTown.err')||'[]');a.push(new Date().toISOString().slice(0,16)+' '+String(m).slice(0,160));localStorage.setItem('shoppersTown.err',JSON.stringify(a.slice(-10)))}catch(e){}}
 addEventListener('error',e=>logErr((e.message||'error')+' @'+(e.lineno||'')));addEventListener('unhandledrejection',e=>logErr('promise: '+((e.reason&&e.reason.message)||e.reason)));
 async function reportProblem(){let er=[];try{er=JSON.parse(localStorage.getItem('shoppersTown.err')||'[]')}catch(e){}const t=['Shoppers Town problem report','Build: '+BUILD,'Screen: '+innerWidth+'x'+innerHeight+' @'+(window.devicePixelRatio||1)+'x','Agent: '+navigator.userAgent,'Level '+level()+', stores '+S.sl.length+', sold '+Math.floor(S.st.sold)+', tab '+tab+', low effects '+(S.lfx?'on':'off')+', legacy '+(S.leg|0),'Recent errors: '+(er.length?'\n'+er.join('\n'):'none')].join('\n');try{await navigator.clipboard.writeText(t);toast('Report copied. Paste it to whoever is helping you')}catch(e){try{prompt('Copy this report:',t)}catch(_){toast('Copy failed','bad')}}}
