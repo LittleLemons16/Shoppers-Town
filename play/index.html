@@ -596,9 +596,11 @@ function storeCost(ty){return 1e6*25**(Math.max(1,ty)-1)}
 function nextStore(){for(let t=1;t<STY.length;t++)if(!S.sl.some(x=>x.ty===t))return t;return -1}
 function starGain(){return Math.max(0,Math.floor(Math.sqrt(S.run/(5e6*tm())))-S.cl)}
 function collectStars(){const g=starGain();if(g<1)return;S.stars+=g;S.cl+=g;calcPM();save();toast('+'+g+' star'+(g>1?'s':'')+'!');sfx.claim();bigConfetti()}
+function wallet(){let w=+S.cash||0;const cid=S.sl[S.cur]&&S.sl[S.cur].id;for(const x of S.sl){if(x.id===cid)continue;const b=S.o[x.id];if(b&&b.cash>0)w+=+b.cash}return w}
+function payAll(c){const f=Math.min(S.cash,c);S.cash-=f;c-=f;if(c<=0)return;const cid=S.sl[S.cur]&&S.sl[S.cur].id,o=S.sl.filter(x=>x.id!==cid&&S.o[x.id]&&S.o[x.id].cash>0).sort((a,b)=>S.o[b.id].cash-S.o[a.id].cash);for(const x of o){if(c<=0)break;const b=S.o[x.id],t=Math.min(b.cash,c);b.cash-=t;c-=t}}
 function openStore(ty){
- if(!STY[ty]||ty!==nextStore()||S.cash<storeCost(ty))return;
- S.cash-=storeCost(ty);const g=starGain();S.stars+=g;S.cl+=g;
+ if(!STY[ty]||ty!==nextStore()||wallet()<storeCost(ty))return;
+ payAll(storeCost(ty));const g=starGain();S.stars+=g;S.cl+=g;
  idleCredit();S.o[S.sl[S.cur].id]=bundle();
  const k=fresh({perk:S.perk,ty});
  for(const f of BK)S[f]=k[f];
@@ -1234,7 +1236,7 @@ function rows(){
   S.sl.forEach((x,i)=>{const t=STY[x.ty],here=i===S.cur,bb=here?S:S.o[x.id]||{};r.push({id:'s'+x.id,ic:'e:'+t.em,name:t.n+(here?' (you are here)':''),desc:`$${fmt(+bb.cash||0)} cash · $${fmt(+bb.run||0)} earned${here?'':' · earns a little while you are away'}`,b:[{a:'sw:'+i,l1:here?'Here':'Go',l2:'',on:!here}]})});
   if(S.emp&&S.emp.k)r.push({id:'leg'+(S.leg|0),ic:'e:✨',name:'Legacy restart'+(S.leg?' · level '+S.leg:''),desc:'Start a fresh empire. Keep stars, perks, pets, book, friends and badges. Every Legacy adds +25% to all prices forever. Stores, cash and decor reset.',b:[{a:'legacy',l1:conf==='legacy'?'Tap again':'Restart',l2:'+25%',on:true}]});
   r.push({id:'fc',ic:'star',name:'Collect stars',desc:gain?`Claim ${gain} star${gain>1?'s':''} for what this store has earned. The store keeps going.`:`Next star when this store has earned $${fmt(5e6*tm()*(S.cl+1)**2)}.`,b:[{a:'cs',l1:'Collect',l2:'+'+gain+' ★',on:gain>0}]});
-  const nx=nextStore();for(let ty=1;ty<STY.length;ty++){if(S.sl.some(x=>x.ty===ty))continue;const t=STY[ty],cost=storeCost(ty),isNext=ty===nx,ok=isNext&&S.cash>=cost;r.push({id:'n'+ty,ic:'e:'+t.em,name:'Open a '+t.n,desc:!isNext?`${t.b} Costs $${fmt(cost)}. Open the ${STY[nx].n} first.`:ok?`${t.b} Costs $${fmt(cost)} from this store. Keeps this store and collects ${gain} star${gain===1?'':'s'}.`:`${t.b} Costs $${fmt(cost)}. You have $${fmt(S.cash)}.`,b:[{a:'os:'+ty,l1:conf==='os:'+ty?'Tap again':'Open',l2:'$'+fmt(cost),on:ok}]})}
+  const nx=nextStore();for(let ty=1;ty<STY.length;ty++){if(S.sl.some(x=>x.ty===ty))continue;const t=STY[ty],cost=storeCost(ty),isNext=ty===nx,ok=isNext&&wallet()>=cost;r.push({id:'n'+ty,ic:'e:'+t.em,name:'Open a '+t.n,desc:!isNext?`${t.b} Costs $${fmt(cost)}. Open the ${STY[nx].n} first.`:ok?`${t.b} Costs $${fmt(cost)}, paid from this store first, then your other stores. Keeps this store and collects ${gain} star${gain===1?'':'s'}.`:`${t.b} Costs $${fmt(cost)}. You have $${fmt(wallet())} across all your stores.`,b:[{a:'os:'+ty,l1:conf==='os:'+ty?'Tap again':'Open',l2:'$'+fmt(cost),on:ok}]})}
   for(const k of PK){const own=!!S.perk[k.id];r.push({id:'k'+k.id,ic:'k',name:k.n,desc:k.d,b:[{a:'k:'+k.id,l1:own?'Owned':'Buy',l2:own?'':k.c+' ★',on:!own&&free>=k.c}]})}
   r.push({id:'st',ic:'stats',name:'Your stats',desc:`${fmt(S.st.sold)} items sold · ${fmt(S.st.caught)} thieves caught · ${fmt(S.st.boss)} bosses · ${fmt(S.st.escaped)} got away · ${fmt(S.st.orders)} orders · $${fmt(S.st.earned)} earned · ${S.sl.length} store${S.sl.length>1?'s':''}`,b:[]});
   r.push({id:'wp',ic:'wipe',name:'Start over',desc:'Erase all progress, stars included',b:[{a:'wipe',l1:conf==='wipe'?'Tap again':'Erase',l2:'',on:true,cls:'alt'}]});
@@ -1970,7 +1972,7 @@ addEventListener('click',()=>{if(!autoFull){autoFull=true;goFull()}},true);
 addEventListener('touchend',()=>{if(!autoFull){autoFull=true;goFull()}},true);
 
 /* ---------- auto update for the installed / website version ---------- */
-const BUILD='20261220232434';
+const BUILD='20261221031625';
 function logErr(m){try{const a=JSON.parse(localStorage.getItem('shoppersTown.err')||'[]');a.push(new Date().toISOString().slice(0,16)+' '+String(m).slice(0,160));localStorage.setItem('shoppersTown.err',JSON.stringify(a.slice(-10)))}catch(e){}}
 addEventListener('error',e=>logErr((e.message||'error')+' @'+(e.lineno||'')));addEventListener('unhandledrejection',e=>logErr('promise: '+((e.reason&&e.reason.message)||e.reason)));
 async function reportProblem(){let er=[];try{er=JSON.parse(localStorage.getItem('shoppersTown.err')||'[]')}catch(e){}const t=['Shoppers Town problem report','Build: '+BUILD,'Screen: '+innerWidth+'x'+innerHeight+' @'+(window.devicePixelRatio||1)+'x','Agent: '+navigator.userAgent,'Level '+level()+', stores '+S.sl.length+', sold '+Math.floor(S.st.sold)+', tab '+tab+', low effects '+(S.lfx?'on':'off')+', legacy '+(S.leg|0),'Recent errors: '+(er.length?'\n'+er.join('\n'):'none')].join('\n');try{await navigator.clipboard.writeText(t);toast('Report copied. Paste it to whoever is helping you')}catch(e){try{prompt('Copy this report:',t)}catch(_){toast('Copy failed','bad')}}}
